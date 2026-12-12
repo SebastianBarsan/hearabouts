@@ -1,0 +1,117 @@
+// Acceptance checks for the game logic. Run: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dailyIndex, dayNumber, puzzleNumber, EPOCH } from '../src/core/daily.ts';
+import { Geo, bearing, compassPoint, type CountryData } from '../src/core/geo.ts';
+import { bandFor, evaluateGuess } from '../src/core/scoring.ts';
+import { shareText } from '../src/core/share.ts';
+import { emptyStats, recordResult, currentStreak } from '../src/core/stats.ts';
+
+const read = (p: string) => JSON.parse(readFileSync(new URL(`../public/data/${p}`, import.meta.url), 'utf8'));
+const geo = new Geo(read('countries.json') as CountryData);
+const languages: { code: string; name: string; answers: string[] }[] = read('languages.json');
+const pool: { id: number; lang: string; text: string; translation_en: string }[] = read('script_pool.json');
+
+test('same date and mode always give the same puzzle', () => {
+  for (const key of ['2026-12-12', '2027-01-01', '2030-06-15']) {
+    assert.equal(dailyIndex(key, 'read', pool.length), dailyIndex(key, 'read', pool.length));
+  }
+  assert.notEqual(dailyIndex('2026-12-12', 'read', 1e9), dailyIndex('2026-12-12', 'hear', 1e9));
+});
+
+test('daily picks spread across the pool', () => {
+  const seen = new Set<number>();
+  for (let d = 0; d < 365; d++) {
+    const date = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
+    seen.add(dailyIndex(date, 'read', pool.length));
+  }
+  assert.ok(seen.size > pool.length * 0.5, `only ${seen.size} distinct puzzles in a year`);
+});
+
+test('puzzle numbers count from the epoch', () => {
+  assert.equal(puzzleNumber(EPOCH), 1);
+  assert.equal(puzzleNumber('2026-12-13'), 2);
+  assert.equal(dayNumber('2027-03-28') - dayNumber('2027-03-27'), 1); // across a DST change
+});
+
+test('any listed country is correct; distance goes to the nearest answer', () => {
+  const swahili = ['TZA', 'KEN', 'UGA', 'COD'];
+  for (const a of swahili) assert.equal(evaluateGuess(geo, a, swahili).correct, true);
+  const r = evaluateGuess(geo, 'RWA', swahili); // Rwanda touches Tanzania, Uganda, DR Congo
+  assert.equal(r.correct, false);
+  assert.equal(r.km, 0);
+  assert.equal(r.band, 'touching');
+  const far = evaluateGuess(geo, 'FRA', ['MNG']);
+  assert.equal(far.km, geo.distance('FRA', 'MNG'));
+  const multi = evaluateGuess(geo, 'IRL', ['ESP', 'MEX']);
+  assert.equal(multi.nearest, 'ESP');
+  assert.equal(multi.km, Math.min(geo.distance('IRL', 'ESP'), geo.distance('IRL', 'MEX')));
+});
+
+test('border distances are sane', () => {
+  assert.equal(geo.distance('FRA', 'DEU'), 0);
+  assert.ok(geo.distance('GBR', 'FRA') < 60);
+  assert.ok(geo.distance('MLT', 'ITA') < 120);
+  assert.ok(geo.distance('AUS', 'NZL') > 400 && geo.distance('AUS', 'NZL') < 1500);
+  assert.equal(geo.distance('JPN', 'KOR'), geo.distance('KOR', 'JPN'));
+});
+
+test('arrow bearings point the right way', () => {
+  assert.equal(compassPoint(bearing(geo.centroid('ESP'), geo.centroid('FRA'))), 'NE');
+  assert.equal(compassPoint(bearing(geo.centroid('EGY'), geo.centroid('ZAF'))), 'S');
+  assert.equal(compassPoint(bearing(geo.centroid('BRA'), geo.centroid('PER'))), 'W');
+});
+
+test('hot/cold bands', () => {
+  assert.equal(bandFor(0, true), 'correct');
+  assert.equal(bandFor(0, false), 'touching');
+  assert.equal(bandFor(499, false), 'hot');
+  assert.equal(bandFor(500, false), 'warm');
+  assert.equal(bandFor(2999, false), 'mild');
+  assert.equal(bandFor(5999, false), 'cool');
+  assert.equal(bandFor(6000, false), 'cold');
+});
+
+test('share text has no spoilers', () => {
+  const results = [evaluateGuess(geo, 'DEU', ['GEO']), evaluateGuess(geo, 'GEO', ['GEO'])];
+  const text = shareText(12, 'Read', results);
+  assert.match(text, /^Hearabouts #12 · Read \S+🟩 2\/3$/u);
+  assert.ok(!/Georgia|Germany|GEO|DEU/.test(text));
+});
+
+test('streaks', () => {
+  let s = emptyStats();
+  s = recordResult(s, 100, true, 1);
+  s = recordResult(s, 101, true, 2);
+  s = recordResult(s, 101, false, 3); // same day again: ignored
+  assert.equal(s.streak, 2);
+  assert.equal(s.played, 2);
+  assert.equal(currentStreak(s, 102), 2);
+  assert.equal(currentStreak(s, 103), 0);
+  s = recordResult(s, 102, false, 3);
+  assert.deepEqual([s.streak, s.maxStreak, s.dist[3]], [0, 2, 1]);
+});
+
+test('every puzzle has a language whose answers are on the map', () => {
+  const byCode = new Map(languages.map((l) => [l.code, l]));
+  for (const p of pool) {
+    const lang = byCode.get(p.lang);
+    assert.ok(lang, `puzzle ${p.id}: unknown language ${p.lang}`);
+    assert.ok(lang.answers.length && lang.answers.every((a) => geo.has(a)), `${lang.name} answers`);
+  }
+});
+
+test('no clue or translation names its answer country or language', () => {
+  const byCode = new Map(languages.map((l) => [l.code, l]));
+  for (const p of pool) {
+    const lang = byCode.get(p.lang)!;
+    const words = [lang.name.split(' ')[0], ...lang.answers.flatMap((a) => [geo.name(a), ...geo.aliases(a)])];
+    for (const w of words) {
+      const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+      assert.ok(!re.test(p.translation_en), `puzzle ${p.id} (${lang.name}) mentions ${w}`);
+      assert.ok(!re.test(p.text), `puzzle ${p.id} (${lang.name}) mentions ${w}`);
+    }
+    assert.ok(!/[0-9]/.test(p.text), `puzzle ${p.id} has digits`);
+  }
+});

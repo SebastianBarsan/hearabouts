@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Hearabouts: a daily game. Read a sentence, find the country it comes from. Three guesses." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23e8590c'/><circle cx='16' cy='16' r='8' fill='none' stroke='white' stroke-width='3'/><circle cx='16' cy='16' r='2.5' fill='white'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <title>Hearabouts</title>
+    <script>
+      try {
+        const t = JSON.parse(localStorage.getItem('hearabouts:v1:theme'));
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header class="top">
+      <h1 class="wordmark">Hear<span>abouts</span></h1>
+      <nav class="icons" aria-label="Menu">
+        <button class="icon-btn" id="help-btn" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg>
+        </button>
+        <button class="icon-btn" id="stats-btn" aria-label="Statistics" title="Statistics">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+        </button>
+        <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode" title="Light / dark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <button role="tab" class="tab" aria-selected="true" id="tab-read">Read</button>
+        <button role="tab" class="tab" aria-selected="false" disabled title="Coming soon">Hear <small>soon</small></button>
+      </div>
+
+      <section class="clue card" aria-labelledby="clue-label">
+        <div class="clue-head">
+          <span id="clue-label" class="eyebrow">Hearabouts <span id="puzzle-no"></span> · Where is this written?</span>
+          <span class="pips" id="pips" aria-label="Guesses left"></span>
+        </div>
+        <p class="clue-text" id="clue-text" dir="auto"></p>
+      </section>
+
+      <section class="board">
+        <div class="map-wrap" id="map">
+          <div class="map-ctrl">
+            <button class="icon-btn small" id="zoom-in" aria-label="Zoom in">+</button>
+            <button class="icon-btn small" id="zoom-out" aria-label="Zoom out">−</button>
+            <button class="icon-btn small" id="zoom-reset" aria-label="Reset view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <form class="guess-bar" id="guess-form" autocomplete="off">
+          <div class="search">
+            <input id="search" type="text" placeholder="Tap the map or type a country…" aria-label="Country"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" />
+            <ul id="suggestions" role="listbox" hidden></ul>
+          </div>
+          <button type="submit" class="primary" id="guess-btn" disabled>Guess</button>
+        </form>
+
+        <ol class="guesses" id="guesses" aria-live="polite"></ol>
+        <section class="result card" id="result" hidden aria-live="polite"></section>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <a href="./credits.html">Credits &amp; licences</a>
+      <span>New puzzle every day at midnight</span>
+    </footer>
+
+    <dialog id="help" class="modal">
+      <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+      <h2>How to play</h2>
+      <p>Each day there's a sentence written in a language from somewhere in the world. Find a country where it's spoken. You get <strong>3 guesses</strong>.</p>
+      <p>After a wrong guess you'll see how far you are from the nearest correct country, measured border to border, and an arrow pointing toward it.</p>
+      <ul class="legend" id="legend"></ul>
+      <p class="muted">Some languages have several correct countries. Any one of them counts.</p>
+      <form method="dialog"><button class="primary wide">Play</button></form>
+    </dialog>
+
+    <dialog id="stats" class="modal">
+      <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+      <h2>Statistics · Read</h2>
+      <div id="stats-body"></div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

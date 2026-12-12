@@ -1,0 +1,328 @@
+import './style.css';
+import type { Topology } from 'topojson-specification';
+import { dailyIndex, dateKey, dayNumber, msUntilTomorrow, puzzleNumber } from './core/daily.ts';
+import { compassPoint, Geo, type CountryData } from './core/geo.ts';
+import { BANDS, bandInfo, evaluateGuess, isOver, MAX_GUESSES, type GuessResult } from './core/scoring.ts';
+import { shareText } from './core/share.ts';
+import { currentStreak, emptyStats, recordResult, type Stats } from './core/stats.ts';
+import { load, save } from './core/storage.ts';
+import { loadScriptFont } from './ui/fonts.ts';
+import { WorldMap } from './ui/map.ts';
+
+interface Language { code: string; name: string; script: string; answers: string[] }
+interface ScriptPuzzle {
+  id: number; lang: string; text: string; translation_en: string; translation_id: number;
+  source: string; author: string; license: string;
+}
+
+const MODE = 'read';
+const MODE_LABEL = 'Read';
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function todayKey(): string {
+  // ?date=YYYY-MM-DD lets you preview other days while developing.
+  const q = new URLSearchParams(location.search).get('date');
+  return import.meta.env.DEV && q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : dateKey();
+}
+
+async function getJSON<T>(name: string): Promise<T> {
+  const r = await fetch(`${import.meta.env.BASE_URL}data/${name}`);
+  if (!r.ok) throw new Error(`${name}: ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function toast(msg: string) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), 2200);
+}
+
+const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z ]/g, '');
+
+async function main() {
+  const [topo, countryData, languages, pool] = await Promise.all([
+    getJSON<Topology>('world.json'),
+    getJSON<CountryData>('countries.json'),
+    getJSON<Language[]>('languages.json'),
+    getJSON<ScriptPuzzle[]>('script_pool.json'),
+  ]);
+  const geo = new Geo(countryData);
+  const key = todayKey();
+  const day = dayNumber(key);
+  const num = puzzleNumber(key);
+  const puzzle = pool[dailyIndex(key, MODE, pool.length)];
+  const lang = languages.find((l) => l.code === puzzle.lang)!;
+  const answers = lang.answers.filter((a) => geo.has(a));
+
+  // ---- Clue ---------------------------------------------------------------------
+  document.title = `Hearabouts #${num} · ${MODE_LABEL}`;
+  $('puzzle-no').textContent = `#${num}`;
+  const clue = $('clue-text');
+  clue.textContent = puzzle.text;
+  clue.style.fontFamily = loadScriptFont(lang.script, puzzle.text);
+
+  // ---- State --------------------------------------------------------------------
+  const progressKey = `${MODE}:${key}`;
+  const saved = load<{ guesses: string[] }>(progressKey, { guesses: [] });
+  const results: GuessResult[] = saved.guesses
+    .filter((g) => geo.has(g))
+    .slice(0, MAX_GUESSES)
+    .map((g) => evaluateGuess(geo, g, answers));
+  let selected: string | null = null;
+
+  const map = new WorldMap($('map'), {
+    topo,
+    centroids: new Map(geo.codes.map((c) => [c, geo.centroid(c)])),
+    onSelect: (code) => select(code),
+  });
+
+  $('zoom-in').onclick = () => map.zoomBy(1.8);
+  $('zoom-out').onclick = () => map.zoomBy(1 / 1.8);
+  $('zoom-reset').onclick = () => map.reset();
+
+  const guessBtn = $<HTMLButtonElement>('guess-btn');
+  const search = $<HTMLInputElement>('search');
+
+  function select(code: string | null, fromSearch = false) {
+    if (isOver(results)) return;
+    if (code && results.some((r) => r.code === code)) {
+      toast(`Already guessed ${geo.name(code)}`);
+      return;
+    }
+    selected = code;
+    map.setSelected(code);
+    guessBtn.disabled = !code;
+    guessBtn.textContent = code ? `Guess ${geo.name(code)}` : 'Guess';
+    if (!fromSearch) search.value = '';
+    if (code && fromSearch) map.zoomTo([code], 6);
+  }
+
+  function submit() {
+    if (!selected || isOver(results)) return;
+    const r = evaluateGuess(geo, selected, answers);
+    results.push(r);
+    save(progressKey, { guesses: results.map((x) => x.code) });
+    map.setSelected(null);
+    selected = null;
+    search.value = '';
+    guessBtn.disabled = true;
+    guessBtn.textContent = 'Guess';
+    render(true);
+    if (isOver(results)) finish(true);
+  }
+
+  // ---- Search -------------------------------------------------------------------
+  const list = $<HTMLUListElement>('suggestions');
+  const entries = geo.codes.map((c) => ({ code: c, name: geo.name(c), keys: [geo.name(c), ...geo.aliases(c)].map(norm) }));
+  let active = 0;
+  let shown: typeof entries = [];
+
+  function suggest() {
+    const q = norm(search.value.trim());
+    if (!q) { closeList(); return; }
+    const starts = entries.filter((e) => e.keys.some((k) => k.startsWith(q) || k.includes(` ${q}`)));
+    const contains = entries.filter((e) => !starts.includes(e) && e.keys.some((k) => k.includes(q)));
+    shown = [...starts, ...contains].slice(0, 6);
+    active = 0;
+    list.innerHTML = shown
+      .map((e, i) => {
+        const done = results.some((r) => r.code === e.code);
+        return `<li role="option" id="opt-${i}" data-code="${e.code}" aria-selected="${i === active}" ${done ? 'aria-disabled="true"' : ''}>${esc(e.name)}${done ? ' <small>guessed</small>' : ''}</li>`;
+      })
+      .join('');
+    list.hidden = !shown.length;
+    search.setAttribute('aria-expanded', String(!list.hidden));
+    search.setAttribute('aria-activedescendant', shown.length ? 'opt-0' : '');
+  }
+  function closeList() {
+    list.hidden = true;
+    shown = [];
+    search.setAttribute('aria-expanded', 'false');
+  }
+  function highlight(i: number) {
+    active = (i + shown.length) % shown.length;
+    [...list.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === active)));
+    search.setAttribute('aria-activedescendant', `opt-${active}`);
+  }
+  function choose(i: number) {
+    const e = shown[i];
+    if (!e) return;
+    search.value = e.name;
+    closeList();
+    select(e.code, true);
+  }
+  search.addEventListener('input', () => { select(null, true); suggest(); });
+  search.addEventListener('keydown', (ev) => {
+    if (list.hidden) return;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); highlight(active + 1); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); highlight(active - 1); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); choose(active); }
+    else if (ev.key === 'Escape') closeList();
+  });
+  search.addEventListener('blur', () => setTimeout(closeList, 150));
+  list.addEventListener('pointerdown', (ev) => {
+    const li = (ev.target as Element).closest('li');
+    if (li) { ev.preventDefault(); choose([...list.children].indexOf(li)); }
+  });
+  $('guess-form').addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
+
+  // ---- Rendering ----------------------------------------------------------------
+  function render(animateLast = false) {
+    $('pips').innerHTML = Array.from({ length: MAX_GUESSES }, (_, i) => {
+      const r = results[i];
+      return `<i class="pip" ${r ? `data-band="${r.band}"` : ''}></i>`;
+    }).join('');
+    $('pips').setAttribute('aria-label', `${MAX_GUESSES - results.length} guesses left`);
+
+    $('guesses').innerHTML = results
+      .map((r, i) => {
+        const info = bandInfo(r.band);
+        const anim = animateLast && i === results.length - 1 ? ' new' : '';
+        const dir = r.bearing === null
+          ? '<span class="arrow check" aria-label="Correct">✓</span>'
+          : `<span class="arrow" style="--deg:${r.bearing.toFixed(0)}deg" aria-label="Answer is to the ${compassPoint(r.bearing)}"><svg viewBox="0 0 24 24"><path d="M12 2.5 19 10h-4.5v11h-5V10H5z"/></svg></span>`;
+        const dist = r.correct ? 'Correct!' : r.km === 0 ? 'Borders it' : `${r.km.toLocaleString()} km`;
+        return `<li class="guess${anim}" data-band="${r.band}">
+          <span class="g-num">${i + 1}</span>
+          <span class="g-name">${esc(geo.name(r.code))}</span>
+          <span class="g-dist">${dist}</span>
+          <span class="g-band">${info.label}</span>
+          ${dir}
+        </li>`;
+      })
+      .join('');
+    for (const r of results) map.setBand(r.code, r.band);
+    const over = isOver(results);
+    $('guess-form').hidden = over;
+    map.locked = over;
+  }
+
+  function finish(fresh: boolean) {
+    const won = results.some((r) => r.correct);
+    const stats = recordResult(load<Stats>(`stats:${MODE}`, emptyStats()), day, won, results.length);
+    save(`stats:${MODE}`, stats);
+
+    for (const a of answers) if (!results.some((r) => r.code === a)) map.setBand(a, 'answer');
+    const lastWrong = [...results].reverse().find((r) => !r.correct);
+    if (fresh) map.zoomTo(won ? [results[results.length - 1].code] : [lastWrong?.nearest ?? answers[0]], 4);
+
+    const names = answers.map((a) => geo.name(a));
+    const where = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listJoin(names);
+    const title = won
+      ? ['Spot on!', 'Nicely found!', 'Got there!'][results.length - 1]
+      : 'Not this time';
+    $('result').innerHTML = `
+      <h2>${title}</h2>
+      <p class="reveal">This is <strong>${esc(lang.name)}</strong>, spoken in ${esc(where)}.</p>
+      ${names.length > 3 ? `<details><summary>All ${names.length} countries</summary><p>${esc(listJoin(names))}</p></details>` : ''}
+      <blockquote>
+        <p class="orig" dir="auto" style="font-family:${clue.style.fontFamily.replace(/"/g, "'")}">${esc(puzzle.text)}</p>
+        <p class="trans">“${esc(puzzle.translation_en)}”</p>
+      </blockquote>
+      <p class="source">Sentence <a href="https://tatoeba.org/en/sentences/show/${puzzle.id}" target="_blank" rel="noopener">#${puzzle.id}</a> by ${esc(puzzle.author)}, translation <a href="https://tatoeba.org/en/sentences/show/${puzzle.translation_id}" target="_blank" rel="noopener">#${puzzle.translation_id}</a>, from Tatoeba (${esc(puzzle.license)})</p>
+      <div class="actions">
+        <button class="primary" id="share-btn">Share result</button>
+        <button class="ghost" id="stats-inline">Stats</button>
+      </div>
+      <p class="next">Next puzzle in <span id="countdown"></span></p>`;
+    $('result').hidden = false;
+    $('share-btn').onclick = () => share();
+    $('stats-inline').onclick = () => openStats();
+    tick();
+    if (fresh) setTimeout(() => $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300);
+  }
+
+  function listJoin(xs: string[]) {
+    return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+  }
+
+  function tick() {
+    const el = document.getElementById('countdown');
+    if (!el) return;
+    const ms = msUntilTomorrow();
+    if (ms < 1000 && dateKey() !== key) { location.reload(); return; }
+    const s = Math.floor(ms / 1000);
+    el.textContent = [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+      .map((n) => String(n).padStart(2, '0')).join(':');
+    setTimeout(tick, 1000 - (Date.now() % 1000));
+  }
+
+  async function share() {
+    const text = shareText(num, MODE_LABEL, results, location.origin + location.pathname);
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      toast('Copied to clipboard');
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast('Could not copy. Try again.');
+    }
+  }
+
+  // ---- Stats & help -------------------------------------------------------------
+  function openStats() {
+    const s = load<Stats>(`stats:${MODE}`, emptyStats());
+    const max = Math.max(1, ...s.dist);
+    const today = results.some((r) => r.correct) && isOver(results) ? results.length - 1 : -1;
+    $('stats-body').innerHTML = `
+      <div class="stat-row">
+        <div><b>${s.played}</b><span>Played</span></div>
+        <div><b>${s.played ? Math.round((100 * s.wins) / s.played) : 0}</b><span>Win %</span></div>
+        <div><b>${currentStreak(s, day)}</b><span>Streak</span></div>
+        <div><b>${s.maxStreak}</b><span>Best</span></div>
+      </div>
+      <h3>Guess distribution</h3>
+      <div class="dist">
+        ${s.dist.map((n, i) => `
+          <div class="bar-row"><span>${i < MAX_GUESSES ? i + 1 : 'X'}</span>
+            <div class="bar${i === today ? ' today' : ''}" style="--w:${Math.max(8, (100 * n) / max)}%">${n}</div></div>`).join('')}
+      </div>`;
+    $<HTMLDialogElement>('stats').showModal();
+  }
+  $('stats-btn').onclick = openStats;
+
+  $('legend').innerHTML = [
+    `<li><i class="pip" data-band="correct"></i> Correct</li>`,
+    ...BANDS.map((b, i) => {
+      const lo = i === 0 ? '' : BANDS[i - 1].below;
+      const range = i === 0 ? 'borders it' : b.below === Infinity ? `${lo.toLocaleString()}+ km` : `under ${b.below.toLocaleString()} km`;
+      return `<li><i class="pip" data-band="${b.band}"></i> ${b.label} · ${range}</li>`;
+    }),
+  ].join('');
+  $('help-btn').onclick = () => $<HTMLDialogElement>('help').showModal();
+  if (!load('seenHelp', false)) {
+    $<HTMLDialogElement>('help').showModal();
+    save('seenHelp', true);
+  }
+  for (const d of document.querySelectorAll('dialog')) {
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  }
+
+  // ---- Theme --------------------------------------------------------------------
+  $('theme-btn').onclick = () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme
+      ? root.dataset.theme === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    save('theme', root.dataset.theme);
+  };
+
+  render();
+  if (isOver(results)) finish(false);
+}
+
+main().catch((err) => {
+  console.error(err);
+  document.querySelector('main')!.innerHTML =
+    `<p class="error">Couldn't load today's puzzle. Check your connection and reload.</p>`;
+});

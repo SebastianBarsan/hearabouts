@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Credits · Hearabouts</title>
+    <script>
+      try {
+        const t = JSON.parse(localStorage.getItem('hearabouts:v1:theme'));
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header class="top">
+      <a href="./" class="wordmark-link"><h1 class="wordmark">Hear<span>abouts</span></h1></a>
+    </header>
+    <main class="credits">
+      <h2>Credits &amp; licences</h2>
+      <p>Hearabouts is built on openly licensed data. Thank you to everyone who made it.</p>
+
+      <section class="card">
+        <h3>Sentences: Tatoeba</h3>
+        <p>Every Read puzzle is a sentence and English translation from
+          <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a>, licensed
+          <a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noopener">CC BY 2.0 FR</a>.
+          Each puzzle's end screen links to its sentence and names its contributor. Sentences are shown unchanged.</p>
+        <p class="muted">Contributors whose sentences appear in the puzzle pool:</p>
+        <p id="authors" class="authors muted">Loading…</p>
+      </section>
+
+      <section class="card">
+        <h3>Map: Natural Earth</h3>
+        <p>Country shapes from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>
+          (public domain), via Mike Bostock's
+          <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener">world-atlas</a> (ISC).
+          Borders are drawn as Natural Earth draws them and imply no position on disputed territory.</p>
+      </section>
+
+      <section class="card">
+        <h3>Languages: Unicode CLDR</h3>
+        <p>Which countries count as correct for each language starts from the
+          <a href="https://cldr.unicode.org" target="_blank" rel="noopener">Unicode CLDR</a> territory data
+          (<a href="https://www.unicode.org/license.txt" target="_blank" rel="noopener">Unicode License</a>), then is reviewed by hand.</p>
+      </section>
+
+      <section class="card">
+        <h3>Fonts: Noto</h3>
+        <p>Text is set in <a href="https://fonts.google.com/noto" target="_blank" rel="noopener">Google Noto</a> fonts
+          (<a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License</a>), served by Google Fonts.</p>
+      </section>
+
+      <section class="card">
+        <h3>Software</h3>
+        <p><a href="https://d3js.org" target="_blank" rel="noopener">d3-geo, d3-zoom, d3-selection</a> and
+          <a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener">topojson-client</a> (ISC);
+          <a href="https://vite.dev" target="_blank" rel="noopener">Vite</a> (MIT).</p>
+      </section>
+      <p><a href="./">← Back to today's puzzle</a></p>
+    </main>
+    <script type="module" src="/src/credits.ts"></script>
+  </body>
+</html>

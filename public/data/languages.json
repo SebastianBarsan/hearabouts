@@ -1,0 +1,786 @@
+[
+ {
+  "code": "mon",
+  "name": "Mongolian",
+  "script": "Cyrl",
+  "answers": [
+   "MNG"
+  ]
+ },
+ {
+  "code": "amh",
+  "name": "Amharic",
+  "script": "Ethi",
+  "answers": [
+   "ETH"
+  ]
+ },
+ {
+  "code": "tir",
+  "name": "Tigrinya",
+  "script": "Ethi",
+  "answers": [
+   "ERI",
+   "ETH"
+  ]
+ },
+ {
+  "code": "kat",
+  "name": "Georgian",
+  "script": "Geor",
+  "answers": [
+   "GEO"
+  ]
+ },
+ {
+  "code": "hye",
+  "name": "Armenian",
+  "script": "Armn",
+  "answers": [
+   "ARM"
+  ]
+ },
+ {
+  "code": "ell",
+  "name": "Greek",
+  "script": "Grek",
+  "answers": [
+   "CYP",
+   "GRC"
+  ]
+ },
+ {
+  "code": "heb",
+  "name": "Hebrew",
+  "script": "Hebr",
+  "answers": [
+   "ISR"
+  ]
+ },
+ {
+  "code": "ara",
+  "name": "Arabic",
+  "script": "Arab",
+  "answers": [
+   "ARE",
+   "BHR",
+   "COM",
+   "DJI",
+   "DZA",
+   "EGY",
+   "ERI",
+   "ESH",
+   "IRQ",
+   "ISR",
+   "JOR",
+   "KWT",
+   "LBN",
+   "LBY",
+   "MAR",
+   "MRT",
+   "OMN",
+   "PSE",
+   "QAT",
+   "SAU",
+   "SDN",
+   "SOM",
+   "SYR",
+   "TCD",
+   "TUN",
+   "YEM"
+  ]
+ },
+ {
+  "code": "pes",
+  "name": "Persian",
+  "script": "Arab",
+  "answers": [
+   "AFG",
+   "IRN"
+  ]
+ },
+ {
+  "code": "urd",
+  "name": "Urdu",
+  "script": "Arab",
+  "answers": [
+   "IND",
+   "PAK"
+  ]
+ },
+ {
+  "code": "pus",
+  "name": "Pashto",
+  "script": "Arab",
+  "answers": [
+   "AFG"
+  ]
+ },
+ {
+  "code": "div",
+  "name": "Dhivehi",
+  "script": "Thaa",
+  "answers": [
+   "MDV"
+  ]
+ },
+ {
+  "code": "hin",
+  "name": "Hindi",
+  "script": "Deva",
+  "answers": [
+   "IND"
+  ]
+ },
+ {
+  "code": "mar",
+  "name": "Marathi",
+  "script": "Deva",
+  "answers": [
+   "IND"
+  ]
+ },
+ {
+  "code": "npi",
+  "name": "Nepali",
+  "script": "Deva",
+  "answers": [
+   "NPL"
+  ]
+ },
+ {
+  "code": "ben",
+  "name": "Bengali",
+  "script": "Beng",
+  "answers": [
+   "BGD",
+   "IND"
+  ]
+ },
+ {
+  "code": "guj",
+  "name": "Gujarati",
+  "script": "Gujr",
+  "answers": [
+   "IND"
+  ]
+ },
+ {
+  "code": "pan",
+  "name": "Punjabi",
+  "script": "Guru",
+  "answers": [
+   "IND"
+  ]
+ },
+ {
+  "code": "tam",
+  "name": "Tamil",
+  "script": "Taml",
+  "answers": [
+   "IND",
+   "LKA",
+   "SGP"
+  ]
+ },
+ {
+  "code": "tel",
+  "name": "Telugu",
+  "script": "Telu",
+  "answers": [
+   "IND"
+  ]
+ },
+ {
+  "code": "kan",
+  "name": "Kannada",
+  "script": "Knda",
+  "answers": [
+   "IND"
+  ]
+ },
+ {
+  "code": "mal",
+  "name": "Malayalam",
+  "script": "Mlym",
+  "answers": [
+   "IND"
+  ]
+ },
+ {
+  "code": "sin",
+  "name": "Sinhala",
+  "script": "Sinh",
+  "answers": [
+   "LKA"
+  ]
+ },
+ {
+  "code": "tha",
+  "name": "Thai",
+  "script": "Thai",
+  "answers": [
+   "THA"
+  ]
+ },
+ {
+  "code": "lao",
+  "name": "Lao",
+  "script": "Laoo",
+  "answers": [
+   "LAO"
+  ]
+ },
+ {
+  "code": "khm",
+  "name": "Khmer",
+  "script": "Khmr",
+  "answers": [
+   "KHM"
+  ]
+ },
+ {
+  "code": "mya",
+  "name": "Burmese",
+  "script": "Mymr",
+  "answers": [
+   "MMR"
+  ]
+ },
+ {
+  "code": "kor",
+  "name": "Korean",
+  "script": "Kore",
+  "answers": [
+   "KOR",
+   "PRK"
+  ]
+ },
+ {
+  "code": "jpn",
+  "name": "Japanese",
+  "script": "Jpan",
+  "answers": [
+   "JPN"
+  ]
+ },
+ {
+  "code": "cmn",
+  "name": "Mandarin Chinese",
+  "script": "Hani",
+  "answers": [
+   "CHN",
+   "SGP",
+   "TWN"
+  ]
+ },
+ {
+  "code": "rus",
+  "name": "Russian",
+  "script": "Cyrl",
+  "answers": [
+   "BLR",
+   "KAZ",
+   "KGZ",
+   "RUS"
+  ]
+ },
+ {
+  "code": "ukr",
+  "name": "Ukrainian",
+  "script": "Cyrl",
+  "answers": [
+   "UKR"
+  ]
+ },
+ {
+  "code": "bel",
+  "name": "Belarusian",
+  "script": "Cyrl",
+  "answers": [
+   "BLR"
+  ]
+ },
+ {
+  "code": "bul",
+  "name": "Bulgarian",
+  "script": "Cyrl",
+  "answers": [
+   "BGR"
+  ]
+ },
+ {
+  "code": "mkd",
+  "name": "Macedonian",
+  "script": "Cyrl",
+  "answers": [
+   "MKD"
+  ]
+ },
+ {
+  "code": "srp",
+  "name": "Serbian",
+  "script": "Cyrl",
+  "answers": [
+   "BIH",
+   "SRB",
+   "XKX"
+  ]
+ },
+ {
+  "code": "kaz",
+  "name": "Kazakh",
+  "script": "Cyrl",
+  "answers": [
+   "KAZ"
+  ]
+ },
+ {
+  "code": "kir",
+  "name": "Kyrgyz",
+  "script": "Cyrl",
+  "answers": [
+   "KGZ"
+  ]
+ },
+ {
+  "code": "tgk",
+  "name": "Tajik",
+  "script": "Cyrl",
+  "answers": [
+   "TJK"
+  ]
+ },
+ {
+  "code": "uzb",
+  "name": "Uzbek",
+  "script": "Latn",
+  "answers": [
+   "UZB"
+  ]
+ },
+ {
+  "code": "tuk",
+  "name": "Turkmen",
+  "script": "Latn",
+  "answers": [
+   "TKM"
+  ]
+ },
+ {
+  "code": "aze",
+  "name": "Azerbaijani",
+  "script": "Latn",
+  "answers": [
+   "AZE"
+  ]
+ },
+ {
+  "code": "tur",
+  "name": "Turkish",
+  "script": "Latn",
+  "answers": [
+   "CYP",
+   "TUR"
+  ]
+ },
+ {
+  "code": "hun",
+  "name": "Hungarian",
+  "script": "Latn",
+  "answers": [
+   "HUN"
+  ]
+ },
+ {
+  "code": "fin",
+  "name": "Finnish",
+  "script": "Latn",
+  "answers": [
+   "FIN"
+  ]
+ },
+ {
+  "code": "est",
+  "name": "Estonian",
+  "script": "Latn",
+  "answers": [
+   "EST"
+  ]
+ },
+ {
+  "code": "lit",
+  "name": "Lithuanian",
+  "script": "Latn",
+  "answers": [
+   "LTU"
+  ]
+ },
+ {
+  "code": "lvs",
+  "name": "Latvian",
+  "script": "Latn",
+  "answers": [
+   "LVA"
+  ]
+ },
+ {
+  "code": "pol",
+  "name": "Polish",
+  "script": "Latn",
+  "answers": [
+   "POL"
+  ]
+ },
+ {
+  "code": "ces",
+  "name": "Czech",
+  "script": "Latn",
+  "answers": [
+   "CZE"
+  ]
+ },
+ {
+  "code": "slk",
+  "name": "Slovak",
+  "script": "Latn",
+  "answers": [
+   "SVK"
+  ]
+ },
+ {
+  "code": "slv",
+  "name": "Slovenian",
+  "script": "Latn",
+  "answers": [
+   "SVN"
+  ]
+ },
+ {
+  "code": "hrv",
+  "name": "Croatian",
+  "script": "Latn",
+  "answers": [
+   "BIH",
+   "HRV"
+  ]
+ },
+ {
+  "code": "sqi",
+  "name": "Albanian",
+  "script": "Latn",
+  "answers": [
+   "ALB",
+   "XKX"
+  ]
+ },
+ {
+  "code": "ron",
+  "name": "Romanian",
+  "script": "Latn",
+  "answers": [
+   "MDA",
+   "ROU"
+  ]
+ },
+ {
+  "code": "isl",
+  "name": "Icelandic",
+  "script": "Latn",
+  "answers": [
+   "ISL"
+  ]
+ },
+ {
+  "code": "dan",
+  "name": "Danish",
+  "script": "Latn",
+  "answers": [
+   "DNK"
+  ]
+ },
+ {
+  "code": "swe",
+  "name": "Swedish",
+  "script": "Latn",
+  "answers": [
+   "ALA",
+   "FIN",
+   "SWE"
+  ]
+ },
+ {
+  "code": "nob",
+  "name": "Norwegian Bokmål",
+  "script": "Latn",
+  "answers": [
+   "NOR"
+  ]
+ },
+ {
+  "code": "nld",
+  "name": "Dutch",
+  "script": "Latn",
+  "answers": [
+   "ABW",
+   "BEL",
+   "CUW",
+   "NLD",
+   "SUR",
+   "SXM"
+  ]
+ },
+ {
+  "code": "deu",
+  "name": "German",
+  "script": "Latn",
+  "answers": [
+   "AUT",
+   "BEL",
+   "CHE",
+   "DEU",
+   "LIE",
+   "LUX"
+  ]
+ },
+ {
+  "code": "ita",
+  "name": "Italian",
+  "script": "Latn",
+  "answers": [
+   "CHE",
+   "ITA",
+   "SMR",
+   "VAT"
+  ]
+ },
+ {
+  "code": "por",
+  "name": "Portuguese",
+  "script": "Latn",
+  "answers": [
+   "AGO",
+   "BRA",
+   "CPV",
+   "GNB",
+   "GNQ",
+   "MAC",
+   "MOZ",
+   "PRT",
+   "STP",
+   "TLS"
+  ]
+ },
+ {
+  "code": "spa",
+  "name": "Spanish",
+  "script": "Latn",
+  "answers": [
+   "ARG",
+   "BLZ",
+   "BOL",
+   "CHL",
+   "COL",
+   "CRI",
+   "CUB",
+   "DOM",
+   "ECU",
+   "ESP",
+   "GNQ",
+   "GTM",
+   "HND",
+   "MEX",
+   "NIC",
+   "PAN",
+   "PER",
+   "PRI",
+   "PRY",
+   "SLV",
+   "URY",
+   "VEN"
+  ]
+ },
+ {
+  "code": "fra",
+  "name": "French",
+  "script": "Latn",
+  "answers": [
+   "ATF",
+   "BDI",
+   "BEL",
+   "BEN",
+   "BFA",
+   "BLM",
+   "CAF",
+   "CAN",
+   "CHE",
+   "CIV",
+   "CMR",
+   "COD",
+   "COG",
+   "COM",
+   "DJI",
+   "DZA",
+   "FRA",
+   "GAB",
+   "GIN",
+   "GNQ",
+   "HTI",
+   "LUX",
+   "MAF",
+   "MAR",
+   "MCO",
+   "MDG",
+   "MLI",
+   "MUS",
+   "NCL",
+   "NER",
+   "PYF",
+   "RWA",
+   "SEN",
+   "SPM",
+   "SYC",
+   "TCD",
+   "TGO",
+   "TUN",
+   "VUT",
+   "WLF"
+  ]
+ },
+ {
+  "code": "mlt",
+  "name": "Maltese",
+  "script": "Latn",
+  "answers": [
+   "MLT"
+  ]
+ },
+ {
+  "code": "gle",
+  "name": "Irish",
+  "script": "Latn",
+  "answers": [
+   "IRL"
+  ]
+ },
+ {
+  "code": "vie",
+  "name": "Vietnamese",
+  "script": "Latn",
+  "answers": [
+   "VNM"
+  ]
+ },
+ {
+  "code": "ind",
+  "name": "Indonesian",
+  "script": "Latn",
+  "answers": [
+   "IDN"
+  ]
+ },
+ {
+  "code": "zsm",
+  "name": "Malay",
+  "script": "Latn",
+  "answers": [
+   "BRN",
+   "MYS",
+   "SGP"
+  ]
+ },
+ {
+  "code": "tgl",
+  "name": "Tagalog",
+  "script": "Latn",
+  "answers": [
+   "PHL"
+  ]
+ },
+ {
+  "code": "swh",
+  "name": "Swahili",
+  "script": "Latn",
+  "answers": [
+   "COD",
+   "KEN",
+   "TZA",
+   "UGA"
+  ]
+ },
+ {
+  "code": "som",
+  "name": "Somali",
+  "script": "Latn",
+  "answers": [
+   "SOM"
+  ]
+ },
+ {
+  "code": "hau",
+  "name": "Hausa",
+  "script": "Latn",
+  "answers": [
+   "NER",
+   "NGA"
+  ]
+ },
+ {
+  "code": "yor",
+  "name": "Yoruba",
+  "script": "Latn",
+  "answers": [
+   "BEN",
+   "NGA"
+  ]
+ },
+ {
+  "code": "ibo",
+  "name": "Igbo",
+  "script": "Latn",
+  "answers": [
+   "NGA"
+  ]
+ },
+ {
+  "code": "kin",
+  "name": "Kinyarwanda",
+  "script": "Latn",
+  "answers": [
+   "RWA"
+  ]
+ },
+ {
+  "code": "mlg",
+  "name": "Malagasy",
+  "script": "Latn",
+  "answers": [
+   "MDG"
+  ]
+ },
+ {
+  "code": "afr",
+  "name": "Afrikaans",
+  "script": "Latn",
+  "answers": [
+   "NAM",
+   "ZAF"
+  ]
+ },
+ {
+  "code": "zul",
+  "name": "Zulu",
+  "script": "Latn",
+  "answers": [
+   "ZAF"
+  ]
+ },
+ {
+  "code": "xho",
+  "name": "Xhosa",
+  "script": "Latn",
+  "answers": [
+   "ZAF"
+  ]
+ }
+]

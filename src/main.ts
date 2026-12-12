@@ -57,20 +57,41 @@ async function main() {
   const key = todayKey();
   const day = dayNumber(key);
   const num = puzzleNumber(key);
-  const puzzle = pool[dailyIndex(key, MODE, pool.length)];
+  // Tester mode (dev server only): ?puzzle=N plays pool entry N without touching
+  // the daily progress or stats, and offers Next / Skip to keep playing.
+  const practiceParam = import.meta.env.DEV ? new URLSearchParams(location.search).get('puzzle') : null;
+  const practice = practiceParam !== null && /^\d+$/.test(practiceParam);
+  const index = practice ? Number(practiceParam) % pool.length : dailyIndex(key, MODE, pool.length);
+  const puzzle = pool[index];
   const lang = languages.find((l) => l.code === puzzle.lang)!;
   const answers = lang.answers.filter((a) => geo.has(a));
 
   // ---- Clue ---------------------------------------------------------------------
-  document.title = `Hearabouts #${num} · ${MODE_LABEL}`;
-  $('puzzle-no').textContent = `#${num}`;
+  document.title = practice ? `Hearabouts practice ${index}` : `Hearabouts #${num} · ${MODE_LABEL}`;
+  $('puzzle-no').textContent = practice ? `practice ${index}` : `#${num}`;
+  const nextPractice = () => {
+    let i = Math.floor(Math.random() * pool.length);
+    if (i === index) i = (i + 1) % pool.length;
+    const u = new URL(location.href);
+    u.searchParams.set('puzzle', String(i));
+    u.searchParams.delete('date');
+    location.href = u.toString();
+  };
+  if (import.meta.env.DEV) {
+    const skip = document.createElement('button');
+    skip.className = 'skip';
+    skip.textContent = practice ? 'Skip →' : 'Practice →';
+    skip.title = 'Tester mode: play a random puzzle';
+    skip.onclick = nextPractice;
+    $('pips').before(skip);
+  }
   const clue = $('clue-text');
   clue.textContent = puzzle.text;
   clue.style.fontFamily = loadScriptFont(lang.script, puzzle.text);
 
   // ---- State --------------------------------------------------------------------
   const progressKey = `${MODE}:${key}`;
-  const saved = load<{ guesses: string[] }>(progressKey, { guesses: [] });
+  const saved = practice ? { guesses: [] } : load<{ guesses: string[] }>(progressKey, { guesses: [] });
   const results: GuessResult[] = saved.guesses
     .filter((g) => geo.has(g))
     .slice(0, MAX_GUESSES)
@@ -108,7 +129,7 @@ async function main() {
     if (!selected || isOver(results)) return;
     const r = evaluateGuess(geo, selected, answers);
     results.push(r);
-    save(progressKey, { guesses: results.map((x) => x.code) });
+    if (!practice) save(progressKey, { guesses: results.map((x) => x.code) });
     map.setSelected(null);
     selected = null;
     search.value = '';
@@ -206,8 +227,10 @@ async function main() {
 
   function finish(fresh: boolean) {
     const won = results.some((r) => r.correct);
-    const stats = recordResult(load<Stats>(`stats:${MODE}`, emptyStats()), day, won, results.length);
-    save(`stats:${MODE}`, stats);
+    if (!practice) {
+      const stats = recordResult(load<Stats>(`stats:${MODE}`, emptyStats()), day, won, results.length);
+      save(`stats:${MODE}`, stats);
+    }
 
     for (const a of answers) if (!results.some((r) => r.code === a)) map.setBand(a, 'answer');
     const lastWrong = [...results].reverse().find((r) => !r.correct);
@@ -228,12 +251,14 @@ async function main() {
       </blockquote>
       <p class="source">Sentence <a href="https://tatoeba.org/en/sentences/show/${puzzle.id}" target="_blank" rel="noopener">#${puzzle.id}</a> by ${esc(puzzle.author)}, translation <a href="https://tatoeba.org/en/sentences/show/${puzzle.translation_id}" target="_blank" rel="noopener">#${puzzle.translation_id}</a>, from Tatoeba (${esc(puzzle.license)})</p>
       <div class="actions">
-        <button class="primary" id="share-btn">Share result</button>
+        ${import.meta.env.DEV ? '<button class="primary" id="next-btn">Next puzzle →</button>' : ''}
+        <button class="${import.meta.env.DEV ? 'ghost' : 'primary'}" id="share-btn">Share${import.meta.env.DEV ? '' : ' result'}</button>
         <button class="ghost" id="stats-inline">Stats</button>
       </div>
-      <p class="next">Next puzzle in <span id="countdown"></span></p>`;
+      ${practice ? '' : '<p class="next">Next puzzle in <span id="countdown"></span></p>'}`;
     $('result').hidden = false;
     $('share-btn').onclick = () => share();
+    if (import.meta.env.DEV) $('next-btn').onclick = nextPractice;
     $('stats-inline').onclick = () => openStats();
     tick();
     if (fresh) setTimeout(() => $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300);

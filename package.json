@@ -1,0 +1,36 @@
+{
+  "name": "hearabouts",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "data:geo": "node pipeline/build_geo.mjs",
+    "data:languages": "py pipeline/build_languages.py",
+    "data:script": "py pipeline/build_script_pool.py",
+    "data": "npm run data:geo && npm run data:languages && npm run data:script",
+    "test": "node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2",
+    "d3-selection": "^3.0.1",
+    "d3-transition": "^3.0.2",
+    "d3-zoom": "^3.0.1",
+    "topojson-client": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-transition": "^3.0.9",
+    "@types/d3-zoom": "^3.0.9",
+    "@types/node": "^26.6.12",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "i18n-iso-countries": "^7.14.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "world-atlas": "^2.0.2"
+  }
+}

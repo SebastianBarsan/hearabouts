@@ -1,6 +1,6 @@
 import './style.css';
 import type { Topology } from 'topojson-specification';
-import { dailyIndex, dateKey, dayNumber, msUntilTomorrow, puzzleNumber } from './core/daily.ts';
+import { dailyIndex, dateKey, dayNumber, LANG_GAP, msUntilTomorrow, puzzleNumber } from './core/daily.ts';
 import { compassPoint, Geo, type CountryData } from './core/geo.ts';
 import { BANDS, bandInfo, evaluateGuess, isOver, MAX_GUESSES, type GuessResult } from './core/scoring.ts';
 import { shareText } from './core/share.ts';
@@ -65,7 +65,7 @@ async function main() {
   // the daily progress or stats, and offers Next / Skip to keep playing.
   const practiceParam = import.meta.env.DEV ? new URLSearchParams(location.search).get('puzzle') : null;
   const practice = practiceParam !== null && /^\d+$/.test(practiceParam);
-  const index = practice ? Number(practiceParam) % pool.length : dailyIndex(key, MODE, pool.length);
+  const index = practice ? Number(practiceParam) % pool.length : dailyIndex(key, MODE, pool.map((p) => p.lang));
   const puzzle = pool[index];
   const lang = languages.find((l) => l.code === puzzle.lang)!;
   const answers = lang.answers.filter((a) => geo.has(a));
@@ -73,9 +73,23 @@ async function main() {
   // ---- Clue ---------------------------------------------------------------------
   document.title = practice ? `Hearabouts practice ${index}` : `Hearabouts #${num} · ${MODE_LABEL}`;
   $('puzzle-no').textContent = practice ? `practice ${index}` : `#${num}`;
+  // Practice remembers what it has shown, so it gets through the whole pool before
+  // repeating a sentence, and avoids languages from the last few puzzles.
+  const seenKey = `practiceSeen:${MODE}`;
+  if (practice) {
+    const seen = load<number[]>(seenKey, []).filter((i) => i !== index);
+    save(seenKey, [...seen, index]);
+  }
   const nextPractice = () => {
-    let i = Math.floor(Math.random() * pool.length);
-    if (i === index) i = (i + 1) % pool.length;
+    let seen = load<number[]>(seenKey, []);
+    if (!seen.includes(index)) seen.push(index);
+    let unseen = pool.map((_, i) => i).filter((i) => !seen.includes(i));
+    if (!unseen.length) { seen = [index]; unseen = pool.map((_, i) => i).filter((i) => i !== index); }
+    save(seenKey, seen);
+    const recent = new Set(seen.slice(-LANG_GAP).map((i) => pool[i].lang));
+    const fresh = unseen.filter((i) => !recent.has(pool[i].lang));
+    const from = fresh.length ? fresh : unseen;
+    const i = from[Math.floor(Math.random() * from.length)];
     const u = new URL(location.href);
     u.searchParams.set('puzzle', String(i));
     u.searchParams.delete('date');

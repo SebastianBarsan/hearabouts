@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { dailyIndex, dayNumber, puzzleNumber, EPOCH } from '../src/core/daily.ts';
+import { dailyIndex, dayNumber, playOrder, puzzleNumber, EPOCH, LANG_GAP } from '../src/core/daily.ts';
 import { Geo, bearing, compassPoint, type CountryData } from '../src/core/geo.ts';
 import { bandFor, evaluateGuess } from '../src/core/scoring.ts';
 import { shareText } from '../src/core/share.ts';
@@ -14,20 +14,40 @@ const geo = new Geo(read('countries.json') as CountryData);
 const languages: (NamedLanguage & { answers: string[] })[] = read('languages.json');
 const pool: { id: number; lang: string; text: string; translation_en: string }[] = read('script_pool.json');
 
+const langs = pool.map((p) => p.lang);
+const addDays = (key: string, n: number) => {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
 test('same date and mode always give the same puzzle', () => {
-  for (const key of ['2026-12-12', '2027-01-01', '2030-06-15']) {
-    assert.equal(dailyIndex(key, 'read', pool.length), dailyIndex(key, 'read', pool.length));
+  for (const key of ['2026-12-12', '2027-01-01', '2030-06-15', '2020-01-01']) {
+    const i = dailyIndex(key, 'read', langs);
+    assert.equal(i, dailyIndex(key, 'read', langs));
+    assert.ok(i >= 0 && i < pool.length);
   }
-  assert.notEqual(dailyIndex('2026-12-12', 'read', 1e9), dailyIndex('2026-12-12', 'hear', 1e9));
+  assert.notDeepEqual(playOrder(langs, 'read:0').slice(0, 10), playOrder(langs, 'hear:0').slice(0, 10));
 });
 
-test('daily picks spread across the pool', () => {
-  const seen = new Set<number>();
-  for (let d = 0; d < 365; d++) {
-    const date = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
-    seen.add(dailyIndex(date, 'read', pool.length));
+test('no puzzle repeats until the whole pool has been played', () => {
+  for (const start of [0, pool.length]) {
+    const seen = new Set<number>();
+    for (let d = 0; d < pool.length; d++) seen.add(dailyIndex(addDays(EPOCH, start + d), 'read', langs));
+    assert.equal(seen.size, pool.length);
   }
-  assert.ok(seen.size > pool.length * 0.5, `only ${seen.size} distinct puzzles in a year`);
+  const order = playOrder(langs, 'x');
+  assert.deepEqual([...order].sort((a, b) => a - b), pool.map((_, i) => i));
+});
+
+test('the same language is never close to itself', () => {
+  const order = playOrder(langs, 'read:0');
+  const last = new Map<string, number>();
+  order.forEach((idx, pos) => {
+    const prev = last.get(langs[idx]);
+    assert.ok(prev === undefined || pos - prev > LANG_GAP, `${langs[idx]} repeats after ${pos - prev!} days`);
+    last.set(langs[idx], pos);
+  });
 });
 
 test('puzzle numbers count from the epoch', () => {

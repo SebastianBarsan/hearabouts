@@ -10,6 +10,9 @@ export interface Stats {
   lastWonDay: number | null;
   /** Wins in 1..MAX_GUESSES guesses, then losses. */
   dist: number[];
+  /** Bonus round: languages named correctly, and the day that was last counted. */
+  named?: number;
+  lastNamedDay?: number | null;
 }
 
 export function emptyStats(): Stats {
@@ -38,4 +41,10 @@ export function recordResult(s: Stats, day: number, won: boolean, guesses: numbe
 /** The streak as of today: it lapses once a whole day goes by without a win. */
 export function currentStreak(s: Stats, today: number): number {
   return s.lastWonDay !== null && s.lastWonDay >= today - 1 ? s.streak : 0;
+}
+
+/** Count a correctly named language once per day. */
+export function recordNamed(s: Stats, day: number): Stats {
+  if (s.lastNamedDay != null && day <= s.lastNamedDay) return s;
+  return { ...s, named: (s.named ?? 0) + 1, lastNamedDay: day };
 }

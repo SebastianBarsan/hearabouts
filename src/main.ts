@@ -4,12 +4,16 @@ import { dailyIndex, dateKey, dayNumber, msUntilTomorrow, puzzleNumber } from '.
 import { compassPoint, Geo, type CountryData } from './core/geo.ts';
 import { BANDS, bandInfo, evaluateGuess, isOver, MAX_GUESSES, type GuessResult } from './core/scoring.ts';
 import { shareText } from './core/share.ts';
-import { currentStreak, emptyStats, recordResult, type Stats } from './core/stats.ts';
+import { findLanguage, suggestLanguages } from './core/language.ts';
+import { currentStreak, emptyStats, recordNamed, recordResult, type Stats } from './core/stats.ts';
 import { load, save } from './core/storage.ts';
 import { loadScriptFont } from './ui/fonts.ts';
 import { WorldMap } from './ui/map.ts';
 
-interface Language { code: string; name: string; script: string; answers: string[] }
+interface Language { code: string; name: string; script: string; answers: string[]; aliases?: string[] }
+/** Bonus round outcome: what the player typed ('' if skipped) and whether it named the language. */
+interface Bonus { guess: string; right: boolean }
+interface Progress { guesses: string[]; bonus?: Bonus }
 interface ScriptPuzzle {
   id: number; lang: string; text: string; translation_en: string; translation_id: number;
   source: string; author: string; license: string;
@@ -91,7 +95,8 @@ async function main() {
 
   // ---- State --------------------------------------------------------------------
   const progressKey = `${MODE}:${key}`;
-  const saved = practice ? { guesses: [] } : load<{ guesses: string[] }>(progressKey, { guesses: [] });
+  const saved: Progress = practice ? { guesses: [] } : load<Progress>(progressKey, { guesses: [] });
+  let bonus: Bonus | undefined = saved.bonus;
   const results: GuessResult[] = saved.guesses
     .filter((g) => geo.has(g))
     .slice(0, MAX_GUESSES)
@@ -129,7 +134,7 @@ async function main() {
     if (!selected || isOver(results)) return;
     const r = evaluateGuess(geo, selected, answers);
     results.push(r);
-    if (!practice) save(progressKey, { guesses: results.map((x) => x.code) });
+    if (!practice) save(progressKey, { guesses: results.map((x) => x.code) } satisfies Progress);
     map.setSelected(null);
     selected = null;
     search.value = '';
@@ -236,13 +241,88 @@ async function main() {
     const lastWrong = [...results].reverse().find((r) => !r.correct);
     if (fresh) map.zoomTo(won ? [results[results.length - 1].code] : [lastWrong?.nearest ?? answers[0]], 4);
 
-    const names = answers.map((a) => geo.name(a));
-    const where = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listJoin(names);
+    showResult();
+    if (fresh) setTimeout(() => $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300);
+  }
+
+  /** The end card. After a win it first asks the bonus question and holds back the reveal. */
+  function showResult(justAnswered = false) {
+    const won = results.some((r) => r.correct);
     const title = won
       ? ['Spot on!', 'Nicely found!', 'Got there!'][results.length - 1]
       : 'Not this time';
+
+    if (won && !bonus) {
+      $('result').innerHTML = `
+        <h2>${title}</h2>
+        <div class="bonus">
+          <p class="bonus-q"><span class="badge">Bonus</span> Can you name the language? One try.</p>
+          <form class="bonus-form" id="bonus-form" autocomplete="off">
+            <div class="search">
+              <input id="bonus-input" type="text" placeholder="Type the language…" aria-label="Language name"
+                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bonus-list"
+                autocapitalize="off" autocorrect="off" spellcheck="false" />
+              <ul id="bonus-list" class="bonus-list" role="listbox" hidden></ul>
+            </div>
+            <button type="submit" class="primary">Check</button>
+          </form>
+          <button type="button" class="link" id="bonus-skip">Skip and reveal the answer</button>
+        </div>`;
+      $('result').hidden = false;
+      const input = $<HTMLInputElement>('bonus-input');
+      const bl = $<HTMLUListElement>('bonus-list');
+      let opts: ReturnType<typeof suggestLanguages<Language>> = [];
+      let act = 0;
+      const close = () => { bl.hidden = true; opts = []; input.setAttribute('aria-expanded', 'false'); };
+      const mark = (i: number) => {
+        act = (i + opts.length) % opts.length;
+        [...bl.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === act)));
+        input.setAttribute('aria-activedescendant', `bopt-${act}`);
+      };
+      const pick = (i: number) => { const o = opts[i]; if (o) { input.value = o.lang.name; close(); } };
+      input.addEventListener('input', () => {
+        opts = suggestLanguages(input.value, languages);
+        act = 0;
+        bl.innerHTML = opts
+          .map((o, i) => `<li role="option" id="bopt-${i}" aria-selected="${i === 0}">${esc(o.lang.name)}${o.via ? ` <small>${esc(o.via)}</small>` : ''}</li>`)
+          .join('');
+        bl.hidden = !opts.length;
+        input.setAttribute('aria-expanded', String(!bl.hidden));
+        input.setAttribute('aria-activedescendant', opts.length ? 'bopt-0' : '');
+      });
+      input.addEventListener('keydown', (ev) => {
+        if (bl.hidden) return;
+        if (ev.key === 'ArrowDown') { ev.preventDefault(); mark(act + 1); }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); mark(act - 1); }
+        else if (ev.key === 'Enter') { ev.preventDefault(); pick(act); }
+        else if (ev.key === 'Escape') close();
+      });
+      input.addEventListener('blur', () => setTimeout(() => document.activeElement !== input && close(), 150));
+      bl.addEventListener('pointerdown', (ev) => {
+        const li = (ev.target as Element).closest('li');
+        if (li) { ev.preventDefault(); pick([...bl.children].indexOf(li)); }
+      });
+      $('bonus-form').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        if (!input.value.trim()) return;
+        const named = findLanguage(input.value, languages);
+        if (!named) { toast('Name a language from the list'); return; }
+        answerBonus(named.name, named.code === lang.code);
+      });
+      $('bonus-skip').onclick = () => answerBonus('', false);
+      if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+      return;
+    }
+
+    const names = answers.map((a) => geo.name(a));
+    const where = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listJoin(names);
+    const bonusLine = !won || !bonus ? ''
+      : bonus.right ? `<p class="bonus-res right"><span class="badge">Bonus</span> You named the language!</p>`
+      : bonus.guess ? `<p class="bonus-res"><span class="badge">Bonus</span> It wasn't ${esc(bonus.guess)}, but you found the country.</p>`
+      : '';
     $('result').innerHTML = `
       <h2>${title}</h2>
+      ${bonusLine}
       <p class="reveal">This is <strong>${esc(lang.name)}</strong>, spoken in ${esc(where)}.</p>
       ${names.length > 3 ? `<details><summary>All ${names.length} countries</summary><p>${esc(listJoin(names))}</p></details>` : ''}
       <blockquote>
@@ -261,7 +341,17 @@ async function main() {
     if (import.meta.env.DEV) $('next-btn').onclick = nextPractice;
     $('stats-inline').onclick = () => openStats();
     tick();
-    if (fresh) setTimeout(() => $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300);
+    if (justAnswered) $('result').querySelector('.bonus-res')?.classList.add('new');
+  }
+
+  function answerBonus(guess: string, right: boolean) {
+    if (bonus) return;
+    bonus = { guess, right };
+    if (!practice) {
+      save(progressKey, { guesses: results.map((x) => x.code), bonus } satisfies Progress);
+      if (bonus.right) save(`stats:${MODE}`, recordNamed(load<Stats>(`stats:${MODE}`, emptyStats()), day));
+    }
+    showResult(true);
   }
 
   function listJoin(xs: string[]) {
@@ -280,7 +370,7 @@ async function main() {
   }
 
   async function share() {
-    const text = shareText(num, MODE_LABEL, results, location.origin + location.pathname);
+    const text = shareText(num, MODE_LABEL, results, location.origin + location.pathname, bonus?.right);
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
         await navigator.share({ text });
@@ -305,6 +395,7 @@ async function main() {
         <div><b>${currentStreak(s, day)}</b><span>Streak</span></div>
         <div><b>${s.maxStreak}</b><span>Best</span></div>
       </div>
+      ${s.wins ? `<p class="muted named">Bonus: named the language in ${s.named ?? 0} of ${s.wins} win${s.wins === 1 ? '' : 's'}</p>` : ''}
       <h3>Guess distribution</h3>
       <div class="dist">
         ${s.dist.map((n, i) => `

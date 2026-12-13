@@ -163,15 +163,15 @@ main { max-width: 760px; width: 100%; margin: 0 auto; padding: 0 16px; flex: 1; 
   border: 1px solid var(--line); background: var(--surface); font-size: 1rem;
 }
 .search input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-#suggestions {
+#suggestions, .bonus-list {
   position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 5;
   margin: 0; padding: 4px; list-style: none; background: var(--surface);
   border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
 }
-#suggestions li { padding: 9px 12px; border-radius: 8px; cursor: pointer; }
-#suggestions li[aria-selected='true'] { background: var(--line); }
+#suggestions li, .bonus-list li { padding: 9px 12px; border-radius: 8px; cursor: pointer; }
+#suggestions li[aria-selected='true'], .bonus-list li[aria-selected='true'] { background: var(--line); }
 #suggestions li[aria-disabled='true'] { color: var(--muted); }
-#suggestions small { font-size: 0.75rem; }
+#suggestions small, .bonus-list small { font-size: 0.75rem; }
 
 .primary {
   border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink);
@@ -213,6 +213,32 @@ main { max-width: 760px; width: 100%; margin: 0 auto; padding: 0 16px; flex: 1; 
 .result { padding: 18px 20px; margin-bottom: 16px; }
 .result h2 { margin: 0 0 6px; font-size: 1.35rem; }
 .reveal { margin: 0 0 10px; }
+.bonus { margin: 4px 0 2px; }
+.bonus-q { margin: 0 0 10px; font-weight: 600; }
+.badge {
+  display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); margin-right: 4px;
+  vertical-align: 0.1em;
+}
+.bonus-form { display: flex; gap: 8px; }
+/* The bonus list opens below the box (the country list opens above). */
+.bonus-list { top: calc(100% + 6px); bottom: auto; }
+.bonus-list small { color: var(--muted); margin-left: 4px; }
+.bonus-form .search input { background: var(--bg); }
+.bonus-form input {
+  flex: 1; min-width: 0; height: 46px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--bg); font-size: 1rem;
+}
+.bonus-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.link {
+  border: 0; background: transparent; padding: 8px 0 0; color: var(--muted);
+  font-size: 0.85rem; text-decoration: underline; text-underline-offset: 2px;
+}
+.link:hover { color: var(--accent); }
+.bonus-res { margin: 0 0 8px; font-weight: 600; }
+.bonus-res.right .badge { background: var(--b-correct); }
+.bonus-res:not(.right) .badge { background: var(--muted); }
+.bonus-res.new { animation: pop 0.35s ease-out; }
 .result details { margin-bottom: 10px; color: var(--muted); font-size: 0.9rem; }
 .result details p { margin: 6px 0 0; }
 .result blockquote { margin: 0 0 10px; padding: 12px 14px; background: var(--bg); border-radius: 10px; }

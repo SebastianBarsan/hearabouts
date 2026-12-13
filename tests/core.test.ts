@@ -6,11 +6,12 @@ import { dailyIndex, dayNumber, puzzleNumber, EPOCH } from '../src/core/daily.ts
 import { Geo, bearing, compassPoint, type CountryData } from '../src/core/geo.ts';
 import { bandFor, evaluateGuess } from '../src/core/scoring.ts';
 import { shareText } from '../src/core/share.ts';
-import { emptyStats, recordResult, currentStreak } from '../src/core/stats.ts';
+import { emptyStats, recordResult, recordNamed, currentStreak } from '../src/core/stats.ts';
+import { findLanguage, nameKeys, suggestLanguages, type NamedLanguage } from '../src/core/language.ts';
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../public/data/${p}`, import.meta.url), 'utf8'));
 const geo = new Geo(read('countries.json') as CountryData);
-const languages: { code: string; name: string; answers: string[] }[] = read('languages.json');
+const languages: (NamedLanguage & { answers: string[] })[] = read('languages.json');
 const pool: { id: number; lang: string; text: string; translation_en: string }[] = read('script_pool.json');
 
 test('same date and mode always give the same puzzle', () => {
@@ -78,6 +79,43 @@ test('share text has no spoilers', () => {
   const text = shareText(12, 'Read', results);
   assert.match(text, /^Hearabouts #12 · Read \S+🟩 2\/3$/u);
   assert.ok(!/Georgia|Germany|GEO|DEU/.test(text));
+  assert.match(shareText(12, 'Read', results, undefined, true), / 2\/3 \+🗣️$/u);
+  assert.doesNotMatch(shareText(12, 'Read', results.slice(0, 1), undefined, true), /🗣️/u); // lost: no bonus
+});
+
+test('bonus round only accepts exact language names and aliases', () => {
+  const named = (text: string) => findLanguage(text, languages)?.name ?? null;
+  assert.equal(named('mongolian'), 'Mongolian');
+  assert.equal(named('  The Mongolian language '), 'Mongolian');
+  assert.equal(named('Farsi'), 'Persian');
+  assert.equal(named('chinese'), 'Mandarin Chinese');
+  assert.equal(named('Bangla'), 'Bengali');
+  assert.equal(named('norwegian bokmal'), 'Norwegian Bokmål');
+  assert.equal(named('Mongolain'), null); // typo
+  assert.equal(named('Klingon'), null);
+  assert.equal(named(''), null);
+});
+
+test('bonus suggestions put the closest names first', () => {
+  const top = (text: string) => suggestLanguages(text, languages).map((s) => s.lang.name);
+  assert.equal(top('mon')[0], 'Mongolian');
+  assert.equal(top('Mongolain')[0], 'Mongolian'); // a typo still finds it
+  assert.ok(top('Czehc').includes('Czech')); // swapped letters too
+  assert.equal(top('far')[0], 'Persian');
+  assert.equal(suggestLanguages('far', languages)[0].via, 'Farsi');
+  assert.ok(top('malay').slice(0, 2).includes('Malayalam'));
+  assert.deepEqual(top('zzzzz'), []);
+  assert.ok(top('a').length <= 6);
+});
+
+test('no bonus-round name belongs to two languages', () => {
+  const owner = new Map<string, string>();
+  for (const l of languages) {
+    for (const k of nameKeys(l)) {
+      assert.ok(!owner.has(k) || owner.get(k) === l.name, `"${k}" names ${owner.get(k)} and ${l.name}`);
+      owner.set(k, l.name);
+    }
+  }
 });
 
 test('streaks', () => {
@@ -91,6 +129,9 @@ test('streaks', () => {
   assert.equal(currentStreak(s, 103), 0);
   s = recordResult(s, 102, false, 3);
   assert.deepEqual([s.streak, s.maxStreak, s.dist[3]], [0, 2, 1]);
+  s = recordNamed(s, 101);
+  s = recordNamed(s, 101); // same day again: ignored
+  assert.equal(s.named, 1);
 });
 
 test('every puzzle has a language whose answers are on the map', () => {

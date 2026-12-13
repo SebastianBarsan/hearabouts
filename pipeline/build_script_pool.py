@@ -6,7 +6,7 @@ For every language in public/data/languages.json:
   3. sample a few per language (seeded, so the output is reproducible)
 
 Filters (a sentence is dropped if any fails):
-  - length: 6-20 words; for scripts written without spaces, 6-20 words in the
+  - length: 6-20 words (fewer for MIN_WORDS_FOR languages); for scripts written without spaces, 6-20 words in the
     English translation and at most 60 characters in the original
   - no digits of any kind
   - every letter belongs to the language's script (no Latin names in Cyrillic, etc.)
@@ -44,9 +44,13 @@ SCRIPT_WORDS = {
     "Guru": ("GURMUKHI",), "Taml": ("TAMIL",), "Telu": ("TELUGU",), "Knda": ("KANNADA",),
     "Mlym": ("MALAYALAM",), "Sinh": ("SINHALA",), "Thai": ("THAI",), "Laoo": ("LAO",),
     "Khmr": ("KHMER",), "Mymr": ("MYANMAR",), "Kore": ("HANGUL",),
-    "Jpan": ("HIRAGANA", "KATAKANA", "CJK"), "Hani": ("CJK",),
+    "Jpan": ("HIRAGANA", "KATAKANA", "CJK"), "Hani": ("CJK",), "Tfng": ("TIFINAGH",),
 }
 NO_SPACES = {"Jpan", "Hani", "Thai", "Laoo", "Khmr", "Mymr"}
+# Polysynthetic languages pack a whole sentence into a word or two, so they may be
+# shorter than MIN_WORDS (the English translation must still be 6-20 words).
+MIN_WORDS = 6
+MIN_WORDS_FOR = {"crk": 2}
 
 # Lowercase words that give the answer away even without a capital letter.
 GIVEAWAYS = {
@@ -123,12 +127,12 @@ def english_ok(en, vocab):
     return not any(w.lower().split("'")[0] in GIVEAWAYS | NAMES for w in words)
 
 
-def native_ok(text, script):
+def native_ok(text, script, min_words=MIN_WORDS):
     if not letters_ok(text, script):
         return False
     if script in NO_SPACES:
         return len(text) <= 60
-    return 6 <= len(text.split()) <= 20
+    return min_words <= len(text.split()) <= 20
 
 
 def main():
@@ -144,7 +148,7 @@ def main():
         found = []
         for r in rows(f"{code}_sentences_detailed.tsv.bz2"):
             sid = int(r[0])
-            if sid in links and r[3] and r[3] != "\\N" and native_ok(r[2], script):
+            if sid in links and r[3] and r[3] != "\\N" and native_ok(r[2], script, MIN_WORDS_FOR.get(code, MIN_WORDS)):
                 found.append((sid, r[2], r[3], links[sid]))
         candidates[code] = found
         want_eng.update(f[3] for f in found)

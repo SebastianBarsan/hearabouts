@@ -121,8 +121,8 @@ test('bonus suggestions put the closest names first', () => {
   assert.equal(top('mon')[0], 'Mongolian');
   assert.equal(top('Mongolain')[0], 'Mongolian'); // a typo still finds it
   assert.ok(top('Czehc').includes('Czech')); // swapped letters too
-  assert.equal(top('far')[0], 'Persian');
-  assert.equal(suggestLanguages('far', languages)[0].via, 'Farsi');
+  assert.equal(top('fars')[0], 'Persian');
+  assert.equal(suggestLanguages('fars', languages)[0].via, 'Farsi');
   assert.ok(top('malay').slice(0, 2).includes('Malayalam'));
   assert.deepEqual(top('zzzzz'), []);
   assert.ok(top('a').length <= 6);

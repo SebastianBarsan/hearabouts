@@ -11,6 +11,7 @@ const FAMILIES: Record<string, string[]> = {
   Thai: ['Noto Sans Thai'], Laoo: ['Noto Sans Lao'], Khmr: ['Noto Sans Khmer'],
   Mymr: ['Noto Sans Myanmar'], Kore: ['Noto Sans KR'], Jpan: ['Noto Sans JP'],
   Hani: ['Noto Sans SC', 'Noto Sans TC'],
+  Tfng: ['Noto Sans Tifinagh'],
 };
 
 /** Starts loading the font and returns a CSS font-family value to use for the text. */

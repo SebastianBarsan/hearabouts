@@ -788,7 +788,6 @@
    "IRL"
   ],
   "aliases": [
-   "Gaelic",
    "Irish Gaelic"
   ]
  },
@@ -939,6 +938,361 @@
   ],
   "aliases": [
    "isiXhosa"
+  ]
+ },
+ {
+  "code": "cym",
+  "name": "Welsh",
+  "script": "Latn",
+  "answers": [
+   "GBR"
+  ],
+  "aliases": [
+   "Cymraeg"
+  ]
+ },
+ {
+  "code": "gla",
+  "name": "Scottish Gaelic",
+  "script": "Latn",
+  "answers": [
+   "GBR"
+  ],
+  "aliases": [
+   "Scots Gaelic",
+   "Gàidhlig"
+  ]
+ },
+ {
+  "code": "cor",
+  "name": "Cornish",
+  "script": "Latn",
+  "answers": [
+   "GBR"
+  ],
+  "aliases": [
+   "Kernewek"
+  ]
+ },
+ {
+  "code": "bre",
+  "name": "Breton",
+  "script": "Latn",
+  "answers": [
+   "FRA"
+  ],
+  "aliases": [
+   "Brezhoneg"
+  ]
+ },
+ {
+  "code": "oci",
+  "name": "Occitan",
+  "script": "Latn",
+  "answers": [
+   "ESP",
+   "FRA"
+  ],
+  "aliases": [
+   "Provençal",
+   "Langue d'oc"
+  ]
+ },
+ {
+  "code": "eus",
+  "name": "Basque",
+  "script": "Latn",
+  "answers": [
+   "ESP",
+   "FRA"
+  ],
+  "aliases": [
+   "Euskara"
+  ]
+ },
+ {
+  "code": "cat",
+  "name": "Catalan",
+  "script": "Latn",
+  "answers": [
+   "AND",
+   "ESP"
+  ],
+  "aliases": [
+   "Valencian",
+   "Català"
+  ]
+ },
+ {
+  "code": "glg",
+  "name": "Galician",
+  "script": "Latn",
+  "answers": [
+   "ESP"
+  ],
+  "aliases": [
+   "Galego"
+  ]
+ },
+ {
+  "code": "ast",
+  "name": "Asturian",
+  "script": "Latn",
+  "answers": [
+   "ESP"
+  ],
+  "aliases": [
+   "Asturianu",
+   "Bable"
+  ]
+ },
+ {
+  "code": "fao",
+  "name": "Faroese",
+  "script": "Latn",
+  "answers": [
+   "FRO"
+  ],
+  "aliases": [
+   "Føroyskt"
+  ]
+ },
+ {
+  "code": "ltz",
+  "name": "Luxembourgish",
+  "script": "Latn",
+  "answers": [
+   "LUX"
+  ],
+  "aliases": [
+   "Letzeburgesch",
+   "Lëtzebuergesch"
+  ]
+ },
+ {
+  "code": "fry",
+  "name": "Frisian",
+  "script": "Latn",
+  "answers": [
+   "NLD"
+  ],
+  "aliases": [
+   "West Frisian",
+   "Frysk"
+  ]
+ },
+ {
+  "code": "hsb",
+  "name": "Sorbian",
+  "script": "Latn",
+  "answers": [
+   "DEU"
+  ],
+  "aliases": [
+   "Upper Sorbian",
+   "Wendish"
+  ]
+ },
+ {
+  "code": "gsw",
+  "name": "Swiss German",
+  "script": "Latn",
+  "answers": [
+   "CHE",
+   "LIE"
+  ],
+  "aliases": [
+   "Schwiizerdütsch",
+   "Alemannic"
+  ]
+ },
+ {
+  "code": "csb",
+  "name": "Kashubian",
+  "script": "Latn",
+  "answers": [
+   "POL"
+  ],
+  "aliases": [
+   "Cassubian",
+   "Kaszëbsczi"
+  ]
+ },
+ {
+  "code": "lij",
+  "name": "Ligurian",
+  "script": "Latn",
+  "answers": [
+   "ITA"
+  ],
+  "aliases": [
+   "Genoese",
+   "Zeneize"
+  ]
+ },
+ {
+  "code": "mri",
+  "name": "Māori",
+  "script": "Latn",
+  "answers": [
+   "NZL"
+  ],
+  "aliases": [
+   "Te Reo",
+   "Te Reo Māori"
+  ]
+ },
+ {
+  "code": "crk",
+  "name": "Cree",
+  "script": "Latn",
+  "answers": [
+   "CAN"
+  ],
+  "aliases": [
+   "Plains Cree",
+   "Nēhiyawēwin"
+  ]
+ },
+ {
+  "code": "grn",
+  "name": "Guarani",
+  "script": "Latn",
+  "answers": [
+   "BOL",
+   "PRY"
+  ],
+  "aliases": [
+   "Avañe'ẽ"
+  ]
+ },
+ {
+  "code": "que",
+  "name": "Quechua",
+  "script": "Latn",
+  "answers": [
+   "BOL",
+   "ECU",
+   "PER"
+  ],
+  "aliases": [
+   "Runasimi"
+  ]
+ },
+ {
+  "code": "hat",
+  "name": "Haitian Creole",
+  "script": "Latn",
+  "answers": [
+   "HTI"
+  ],
+  "aliases": [
+   "Haitian",
+   "Kreyòl",
+   "Kreyòl Ayisyen"
+  ]
+ },
+ {
+  "code": "tat",
+  "name": "Tatar",
+  "script": "Cyrl",
+  "answers": [
+   "RUS"
+  ],
+  "aliases": [
+   "Tatarça"
+  ]
+ },
+ {
+  "code": "chv",
+  "name": "Chuvash",
+  "script": "Cyrl",
+  "answers": [
+   "RUS"
+  ],
+  "aliases": []
+ },
+ {
+  "code": "uig",
+  "name": "Uyghur",
+  "script": "Arab",
+  "answers": [
+   "CHN"
+  ],
+  "aliases": [
+   "Uighur",
+   "Uygur"
+  ]
+ },
+ {
+  "code": "kmr",
+  "name": "Kurdish",
+  "script": "Latn",
+  "answers": [
+   "IRQ",
+   "SYR",
+   "TUR"
+  ],
+  "aliases": [
+   "Kurmanji"
+  ]
+ },
+ {
+  "code": "kab",
+  "name": "Kabyle",
+  "script": "Latn",
+  "answers": [
+   "DZA"
+  ],
+  "aliases": [
+   "Taqbaylit"
+  ]
+ },
+ {
+  "code": "zgh",
+  "name": "Tamazight",
+  "script": "Tfng",
+  "answers": [
+   "MAR"
+  ],
+  "aliases": [
+   "Berber",
+   "Amazigh",
+   "Standard Moroccan Tamazight"
+  ]
+ },
+ {
+  "code": "ceb",
+  "name": "Cebuano",
+  "script": "Latn",
+  "answers": [
+   "PHL"
+  ],
+  "aliases": [
+   "Bisaya",
+   "Visayan"
+  ]
+ },
+ {
+  "code": "jav",
+  "name": "Javanese",
+  "script": "Latn",
+  "answers": [
+   "IDN"
+  ],
+  "aliases": [
+   "Basa Jawa"
+  ]
+ },
+ {
+  "code": "tpi",
+  "name": "Tok Pisin",
+  "script": "Latn",
+  "answers": [
+   "PNG"
+  ],
+  "aliases": [
+   "Melanesian Pidgin"
   ]
  }
 ]

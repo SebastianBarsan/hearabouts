@@ -192,7 +192,7 @@ async function main() {
     else if (ev.key === 'Enter') { ev.preventDefault(); choose(active); }
     else if (ev.key === 'Escape') closeList();
   });
-  search.addEventListener('blur', () => setTimeout(closeList, 150));
+  search.addEventListener('blur', () => setTimeout(() => document.activeElement !== search && closeList(), 150));
   list.addEventListener('pointerdown', (ev) => {
     const li = (ev.target as Element).closest('li');
     if (li) { ev.preventDefault(); choose([...list.children].indexOf(li)); }

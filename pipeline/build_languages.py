@@ -3,7 +3,8 @@
 A territory is an answer when CLDR marks the language official / de facto official
 there, or when at least MAJOR_SHARE % of the population speaks it. A language with
 no such territory falls back to where it is official at regional level. The seed file's
-"add" / "remove" lists then apply hand corrections.
+"add" / "remove" lists then apply hand corrections; "aliases" (other names the
+bonus round accepts, e.g. Farsi for Persian) pass straight through.
 
 Run after build_geo.mjs (needs pipeline/.cache/iso2to3.json):  npm run data:languages
 Prints every language with its answers so the table can be reviewed by eye.
@@ -65,6 +66,7 @@ def main():
             "name": lang["name"],
             "script": lang["script"],
             "answers": sorted(answers),
+            "aliases": lang.get("aliases", []),
         })
         print(f"{lang['name']:<18} {' '.join(sorted(answers))}")
 

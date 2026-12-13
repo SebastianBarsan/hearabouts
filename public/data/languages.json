@@ -5,7 +5,8 @@
   "script": "Cyrl",
   "answers": [
    "MNG"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "amh",
@@ -13,7 +14,8 @@
   "script": "Ethi",
   "answers": [
    "ETH"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "tir",
@@ -22,6 +24,9 @@
   "answers": [
    "ERI",
    "ETH"
+  ],
+  "aliases": [
+   "Tigrigna"
   ]
  },
  {
@@ -30,6 +35,9 @@
   "script": "Geor",
   "answers": [
    "GEO"
+  ],
+  "aliases": [
+   "Kartuli"
   ]
  },
  {
@@ -38,7 +46,8 @@
   "script": "Armn",
   "answers": [
    "ARM"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ell",
@@ -47,6 +56,9 @@
   "answers": [
    "CYP",
    "GRC"
+  ],
+  "aliases": [
+   "Modern Greek"
   ]
  },
  {
@@ -55,7 +67,8 @@
   "script": "Hebr",
   "answers": [
    "ISR"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ara",
@@ -88,7 +101,8 @@
    "TCD",
    "TUN",
    "YEM"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "pes",
@@ -97,6 +111,10 @@
   "answers": [
    "AFG",
    "IRN"
+  ],
+  "aliases": [
+   "Farsi",
+   "Parsi"
   ]
  },
  {
@@ -106,7 +124,8 @@
   "answers": [
    "IND",
    "PAK"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "pus",
@@ -114,6 +133,10 @@
   "script": "Arab",
   "answers": [
    "AFG"
+  ],
+  "aliases": [
+   "Pashtu",
+   "Pushto"
   ]
  },
  {
@@ -122,6 +145,10 @@
   "script": "Thaa",
   "answers": [
    "MDV"
+  ],
+  "aliases": [
+   "Divehi",
+   "Maldivian"
   ]
  },
  {
@@ -130,7 +157,8 @@
   "script": "Deva",
   "answers": [
    "IND"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "mar",
@@ -138,7 +166,8 @@
   "script": "Deva",
   "answers": [
    "IND"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "npi",
@@ -146,6 +175,9 @@
   "script": "Deva",
   "answers": [
    "NPL"
+  ],
+  "aliases": [
+   "Nepalese"
   ]
  },
  {
@@ -155,6 +187,9 @@
   "answers": [
    "BGD",
    "IND"
+  ],
+  "aliases": [
+   "Bangla"
   ]
  },
  {
@@ -163,7 +198,8 @@
   "script": "Gujr",
   "answers": [
    "IND"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "pan",
@@ -171,6 +207,9 @@
   "script": "Guru",
   "answers": [
    "IND"
+  ],
+  "aliases": [
+   "Panjabi"
   ]
  },
  {
@@ -181,7 +220,8 @@
    "IND",
    "LKA",
    "SGP"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "tel",
@@ -189,7 +229,8 @@
   "script": "Telu",
   "answers": [
    "IND"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "kan",
@@ -197,7 +238,8 @@
   "script": "Knda",
   "answers": [
    "IND"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "mal",
@@ -205,7 +247,8 @@
   "script": "Mlym",
   "answers": [
    "IND"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "sin",
@@ -213,6 +256,9 @@
   "script": "Sinh",
   "answers": [
    "LKA"
+  ],
+  "aliases": [
+   "Sinhalese"
   ]
  },
  {
@@ -221,7 +267,8 @@
   "script": "Thai",
   "answers": [
    "THA"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "lao",
@@ -229,6 +276,9 @@
   "script": "Laoo",
   "answers": [
    "LAO"
+  ],
+  "aliases": [
+   "Laotian"
   ]
  },
  {
@@ -237,6 +287,9 @@
   "script": "Khmr",
   "answers": [
    "KHM"
+  ],
+  "aliases": [
+   "Cambodian"
   ]
  },
  {
@@ -245,6 +298,9 @@
   "script": "Mymr",
   "answers": [
    "MMR"
+  ],
+  "aliases": [
+   "Myanmar"
   ]
  },
  {
@@ -254,6 +310,9 @@
   "answers": [
    "KOR",
    "PRK"
+  ],
+  "aliases": [
+   "Hangugeo"
   ]
  },
  {
@@ -262,6 +321,9 @@
   "script": "Jpan",
   "answers": [
    "JPN"
+  ],
+  "aliases": [
+   "Nihongo"
   ]
  },
  {
@@ -272,6 +334,11 @@
    "CHN",
    "SGP",
    "TWN"
+  ],
+  "aliases": [
+   "Mandarin",
+   "Chinese",
+   "Putonghua"
   ]
  },
  {
@@ -283,7 +350,8 @@
    "KAZ",
    "KGZ",
    "RUS"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ukr",
@@ -291,7 +359,8 @@
   "script": "Cyrl",
   "answers": [
    "UKR"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "bel",
@@ -299,6 +368,10 @@
   "script": "Cyrl",
   "answers": [
    "BLR"
+  ],
+  "aliases": [
+   "Belarussian",
+   "Byelorussian"
   ]
  },
  {
@@ -307,7 +380,8 @@
   "script": "Cyrl",
   "answers": [
    "BGR"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "mkd",
@@ -315,7 +389,8 @@
   "script": "Cyrl",
   "answers": [
    "MKD"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "srp",
@@ -325,7 +400,8 @@
    "BIH",
    "SRB",
    "XKX"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "kaz",
@@ -333,7 +409,8 @@
   "script": "Cyrl",
   "answers": [
    "KAZ"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "kir",
@@ -341,6 +418,9 @@
   "script": "Cyrl",
   "answers": [
    "KGZ"
+  ],
+  "aliases": [
+   "Kirghiz"
   ]
  },
  {
@@ -349,6 +429,10 @@
   "script": "Cyrl",
   "answers": [
    "TJK"
+  ],
+  "aliases": [
+   "Tajiki",
+   "Tadjik"
   ]
  },
  {
@@ -357,7 +441,8 @@
   "script": "Latn",
   "answers": [
    "UZB"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "tuk",
@@ -365,7 +450,8 @@
   "script": "Latn",
   "answers": [
    "TKM"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "aze",
@@ -373,6 +459,9 @@
   "script": "Latn",
   "answers": [
    "AZE"
+  ],
+  "aliases": [
+   "Azeri"
   ]
  },
  {
@@ -382,7 +471,8 @@
   "answers": [
    "CYP",
    "TUR"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "hun",
@@ -390,7 +480,8 @@
   "script": "Latn",
   "answers": [
    "HUN"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "fin",
@@ -398,7 +489,8 @@
   "script": "Latn",
   "answers": [
    "FIN"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "est",
@@ -406,7 +498,8 @@
   "script": "Latn",
   "answers": [
    "EST"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "lit",
@@ -414,7 +507,8 @@
   "script": "Latn",
   "answers": [
    "LTU"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "lvs",
@@ -422,6 +516,9 @@
   "script": "Latn",
   "answers": [
    "LVA"
+  ],
+  "aliases": [
+   "Lettish"
   ]
  },
  {
@@ -430,7 +527,8 @@
   "script": "Latn",
   "answers": [
    "POL"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ces",
@@ -438,7 +536,8 @@
   "script": "Latn",
   "answers": [
    "CZE"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "slk",
@@ -446,7 +545,8 @@
   "script": "Latn",
   "answers": [
    "SVK"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "slv",
@@ -454,6 +554,9 @@
   "script": "Latn",
   "answers": [
    "SVN"
+  ],
+  "aliases": [
+   "Slovene"
   ]
  },
  {
@@ -463,7 +566,8 @@
   "answers": [
    "BIH",
    "HRV"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "sqi",
@@ -472,7 +576,8 @@
   "answers": [
    "ALB",
    "XKX"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ron",
@@ -481,7 +586,8 @@
   "answers": [
    "MDA",
    "ROU"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "isl",
@@ -489,7 +595,8 @@
   "script": "Latn",
   "answers": [
    "ISL"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "dan",
@@ -497,7 +604,8 @@
   "script": "Latn",
   "answers": [
    "DNK"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "swe",
@@ -507,7 +615,8 @@
    "ALA",
    "FIN",
    "SWE"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "nob",
@@ -515,6 +624,11 @@
   "script": "Latn",
   "answers": [
    "NOR"
+  ],
+  "aliases": [
+   "Norwegian",
+   "Bokmål",
+   "Norsk"
   ]
  },
  {
@@ -528,6 +642,9 @@
    "NLD",
    "SUR",
    "SXM"
+  ],
+  "aliases": [
+   "Flemish"
   ]
  },
  {
@@ -541,7 +658,8 @@
    "DEU",
    "LIE",
    "LUX"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ita",
@@ -552,7 +670,8 @@
    "ITA",
    "SMR",
    "VAT"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "por",
@@ -569,7 +688,8 @@
    "PRT",
    "STP",
    "TLS"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "spa",
@@ -598,6 +718,9 @@
    "SLV",
    "URY",
    "VEN"
+  ],
+  "aliases": [
+   "Castilian"
   ]
  },
  {
@@ -645,7 +768,8 @@
    "TUN",
    "VUT",
    "WLF"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "mlt",
@@ -653,7 +777,8 @@
   "script": "Latn",
   "answers": [
    "MLT"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "gle",
@@ -661,6 +786,10 @@
   "script": "Latn",
   "answers": [
    "IRL"
+  ],
+  "aliases": [
+   "Gaelic",
+   "Irish Gaelic"
   ]
  },
  {
@@ -669,7 +798,8 @@
   "script": "Latn",
   "answers": [
    "VNM"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ind",
@@ -677,6 +807,9 @@
   "script": "Latn",
   "answers": [
    "IDN"
+  ],
+  "aliases": [
+   "Bahasa Indonesia"
   ]
  },
  {
@@ -687,6 +820,11 @@
    "BRN",
    "MYS",
    "SGP"
+  ],
+  "aliases": [
+   "Bahasa Melayu",
+   "Melayu",
+   "Malaysian"
   ]
  },
  {
@@ -695,6 +833,10 @@
   "script": "Latn",
   "answers": [
    "PHL"
+  ],
+  "aliases": [
+   "Filipino",
+   "Pilipino"
   ]
  },
  {
@@ -706,6 +848,9 @@
    "KEN",
    "TZA",
    "UGA"
+  ],
+  "aliases": [
+   "Kiswahili"
   ]
  },
  {
@@ -714,7 +859,8 @@
   "script": "Latn",
   "answers": [
    "SOM"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "hau",
@@ -723,7 +869,8 @@
   "answers": [
    "NER",
    "NGA"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "yor",
@@ -732,7 +879,8 @@
   "answers": [
    "BEN",
    "NGA"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "ibo",
@@ -740,7 +888,8 @@
   "script": "Latn",
   "answers": [
    "NGA"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "kin",
@@ -748,7 +897,8 @@
   "script": "Latn",
   "answers": [
    "RWA"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "mlg",
@@ -756,7 +906,8 @@
   "script": "Latn",
   "answers": [
    "MDG"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "afr",
@@ -765,7 +916,8 @@
   "answers": [
    "NAM",
    "ZAF"
-  ]
+  ],
+  "aliases": []
  },
  {
   "code": "zul",
@@ -773,6 +925,9 @@
   "script": "Latn",
   "answers": [
    "ZAF"
+  ],
+  "aliases": [
+   "isiZulu"
   ]
  },
  {
@@ -781,6 +936,9 @@
   "script": "Latn",
   "answers": [
    "ZAF"
+  ],
+  "aliases": [
+   "isiXhosa"
   ]
  }
 ]

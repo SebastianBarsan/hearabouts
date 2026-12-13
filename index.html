@@ -19,6 +19,10 @@
   <body>
     <header class="top">
       <h1 class="wordmark">Hear<span>abouts</span></h1>
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <button role="tab" class="tab" aria-selected="true" id="tab-read">Read</button>
+        <button role="tab" class="tab" aria-selected="false" disabled title="Coming soon">Hear <small>soon</small></button>
+      </div>
       <nav class="icons" aria-label="Menu">
         <button class="icon-btn" id="help-btn" aria-label="How to play" title="How to play">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg>
@@ -33,11 +37,6 @@
     </header>
 
     <main>
-      <div class="tabs" role="tablist" aria-label="Mode">
-        <button role="tab" class="tab" aria-selected="true" id="tab-read">Read</button>
-        <button role="tab" class="tab" aria-selected="false" disabled title="Coming soon">Hear <small>soon</small></button>
-      </div>
-
       <section class="clue card" aria-labelledby="clue-label">
         <div class="clue-head">
           <span id="clue-label" class="eyebrow">Hearabouts <span id="puzzle-no"></span> · Where is this written?</span>

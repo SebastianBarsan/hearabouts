@@ -458,9 +458,6 @@ async function main() {
         : bonus.guess ? `<p class="bonus-res"><span class="badge">Bonus</span> It wasn't ${esc(bonus.guess)}, but you found the country.</p>`
         : '';
       if (!revealFont) revealFont = loadScriptFont(lang.script, revealText);
-      const source = 'text' in puzzle
-        ? `Sentence <a href="https://tatoeba.org/en/sentences/show/${puzzle.id}" target="_blank" rel="noopener">#${puzzle.id}</a> by ${esc(puzzle.author)}, translation <a href="https://tatoeba.org/en/sentences/show/${puzzle.translation_id}" target="_blank" rel="noopener">#${puzzle.translation_id}</a>, from Tatoeba (${esc(puzzle.license)})`
-        : `Recording of sentence #${puzzle.flores_id} from <a href="https://huggingface.co/datasets/google/fleurs-r" target="_blank" rel="noopener">FLEURS-R</a> by Google (${esc(puzzle.license)})`;
       $('result').innerHTML = `
         <h2>${title}</h2>
         ${bonusLine}
@@ -470,7 +467,6 @@ async function main() {
           <p class="orig" dir="auto" style="font-family:${revealFont.replace(/"/g, "'")}">${esc(revealText)}</p>
           <p class="trans">“${esc(puzzle.translation_en)}”</p>
         </blockquote>
-        <p class="source">${source}</p>
         <div class="actions">
           ${import.meta.env.DEV ? '<button class="primary" id="next-btn">Next puzzle →</button>' : ''}
           <button class="${import.meta.env.DEV ? 'ghost' : 'primary'}" id="share-btn">Share${import.meta.env.DEV ? '' : ' result'}</button>

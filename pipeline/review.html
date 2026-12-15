@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Hearabouts · audio review</title>
+<style>
+  :root { color-scheme: light dark; --keep: #2f9e44; --reject: #d6336c; --line: #8884; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 0 20px 80px; max-width: 980px; margin-inline: auto; }
+  header { position: sticky; top: 0; background: Canvas; padding: 14px 0 10px; border-bottom: 1px solid var(--line); z-index: 2; }
+  h1 { font-size: 1.2rem; margin: 0 0 4px; }
+  .keys { font-size: 0.82rem; opacity: 0.75; }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 0.8rem; }
+  .filters { margin-top: 8px; display: flex; gap: 14px; font-size: 0.88rem; flex-wrap: wrap; align-items: center; }
+  h2 { font-size: 1rem; margin: 26px 0 8px; }
+  h2 small { font-weight: 400; opacity: 0.7; }
+  .clip { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 10px 12px; border: 1px solid var(--line);
+    border-left: 6px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  .clip.approved { border-left-color: var(--keep); }
+  .clip.rejected { border-left-color: var(--reject); opacity: 0.55; }
+  .clip.current { outline: 2px solid Highlight; }
+  .text { font-size: 1.05rem; }
+  .en { opacity: 0.75; font-style: italic; font-size: 0.92rem; }
+  .meta { font-size: 0.8rem; opacity: 0.7; }
+  .btns { display: flex; gap: 6px; align-items: center; grid-row: span 3; }
+  button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+  .approved .keep { background: var(--keep); color: #fff; border-color: var(--keep); }
+  .rejected .rej { background: var(--reject); color: #fff; border-color: var(--reject); }
+  audio { height: 32px; width: 260px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hear-mode audio review <span id="count"></span></h1>
+  <div class="keys">Reject a clip if it's noisy, clipped, cut off mid-word, hard to hear, or the speaker says a name that gives the answer away.
+    <kbd>Space</kbd> play/pause · <kbd>K</kbd> keep · <kbd>R</kbd> reject · <kbd>U</kbd> undecide · <kbd>J</kbd>/<kbd>↓</kbd> next · <kbd>↑</kbd> previous</div>
+  <div class="filters">
+    <label><input type="checkbox" id="only-open" /> Only undecided</label>
+    <label><input type="checkbox" id="autoplay" checked /> Play when selected</label>
+    <label><input type="checkbox" id="advance" checked /> Next after deciding</label>
+  </div>
+</header>
+<main id="list">Loading…</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let data, cur = -1, rows = [];
+  const verdict = (id) => data.approved.includes(id) ? 'approved' : data.rejected.includes(id) ? 'rejected' : '';
+
+  async function load() {
+    data = await (await fetch('/data')).json();
+    render();
+  }
+
+  function render() {
+    const onlyOpen = $('only-open').checked;
+    const byLang = new Map();
+    for (const c of data.clips) {
+      if (onlyOpen && verdict(c.id)) continue;
+      if (!byLang.has(c.lang)) byLang.set(c.lang, []);
+      byLang.get(c.lang).push(c);
+    }
+    const html = [];
+    for (const [lang, clips] of byLang) {
+      const kept = data.clips.filter((c) => c.lang === lang && data.approved.includes(c.id)).length;
+      html.push(`<h2>${data.languages[lang] ?? lang} <small>${kept} kept of ${data.clips.filter((c) => c.lang === lang).length}</small></h2>`);
+      for (const c of clips) {
+        html.push(`<div class="clip ${verdict(c.id)}" data-id="${c.id}">
+          <div class="text" dir="auto">${esc(c.transcript)}</div>
+          <div class="btns">
+            <audio controls preload="none" src="/clips/${c.id}.opus"></audio>
+            <button class="keep">Keep</button><button class="rej">Reject</button>
+          </div>
+          <div class="en">${esc(c.translation_en)}</div>
+          <div class="meta">${c.id} · ${c.duration}s · DNSMOS ${c.dnsmos} · ${c.lufs} LUFS · ${c.gender}</div>
+        </div>`);
+      }
+    }
+    $('list').innerHTML = html.join('') || '<p>Nothing left to review.</p>';
+    rows = [...document.querySelectorAll('.clip')];
+    $('count').textContent = `· ${data.approved.length} kept, ${data.rejected.length} rejected, ${data.clips.length - data.approved.length - data.rejected.length} to go`;
+    rows.forEach((row, i) => {
+      row.querySelector('.keep').onclick = () => { focus(i, false); decide('approved'); };
+      row.querySelector('.rej').onclick = () => { focus(i, false); decide('rejected'); };
+      row.querySelector('audio').onplay = () => { pauseOthers(row); focus(i, false); };
+    });
+  }
+
+  function esc(s) { return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); }
+  function pauseOthers(row) { for (const a of document.querySelectorAll('audio')) if (a !== row.querySelector('audio')) a.pause(); }
+
+  function focus(i, play = $('autoplay').checked) {
+    if (i < 0 || i >= rows.length) return;
+    rows[cur]?.classList.remove('current');
+    cur = i;
+    const row = rows[cur];
+    row.classList.add('current');
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (play) { const a = row.querySelector('audio'); pauseOthers(row); a.currentTime = 0; a.play(); }
+  }
+
+  async function decide(v) {
+    const row = rows[cur];
+    if (!row) return;
+    const id = row.dataset.id;
+    data.approved = data.approved.filter((x) => x !== id);
+    data.rejected = data.rejected.filter((x) => x !== id);
+    if (v) data[v].push(id);
+    row.className = `clip current ${v ?? ''}`;
+    row.querySelector('audio').pause();
+    await fetch('/decide', { method: 'POST', body: JSON.stringify({ id, verdict: v }) });
+    $('count').textContent = `· ${data.approved.length} kept, ${data.rejected.length} rejected, ${data.clips.length - data.approved.length - data.rejected.length} to go`;
+    if (v && $('advance').checked) focus(cur + 1);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); const a = rows[cur]?.querySelector('audio'); if (a) a.paused ? a.play() : a.pause(); else focus(0); }
+    else if (k === 'k') decide('approved');
+    else if (k === 'r') decide('rejected');
+    else if (k === 'u') decide(null);
+    else if (k === 'j' || k === 'arrowdown') { e.preventDefault(); focus(cur + 1); }
+    else if (k === 'arrowup') { e.preventDefault(); focus(cur - 1); }
+  });
+  $('only-open').onchange = () => { cur = -1; render(); };
+  load();
+</script>
+</body>
+</html>

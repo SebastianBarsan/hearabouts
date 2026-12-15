@@ -1,8 +1,8 @@
 # Hearabouts
 
-A daily geography game. Read a sentence or hear someone speak, then click the country it comes from. Three guesses; each miss shows the border-to-border distance to the nearest correct country, a hot/cold colour and an arrow pointing toward it.
+A daily geography game. Hear someone speak or read a sentence, then click the country it comes from. Three guesses; each miss shows the border-to-border distance to the nearest correct country, a hot/cold colour and an arrow pointing toward it.
 
-Modes: **Read** (a written sentence) and **Hear** (a 4–10 s voice clip). The Hear tab stays disabled until an audio pool has been published.
+Modes: **Hear** (a 4–10 s voice clip, the default) and **Script** (a written sentence). Until an audio pool has been published the Hear tab stays disabled and the game opens in Script.
 
 ## Run it
 
@@ -22,7 +22,7 @@ Needs Node and Python 3 (standard library only).
 ```sh
 npm run data:geo        # pipeline/build_geo.mjs: map, country names, border-distance matrix
 npm run data:languages  # pipeline/build_languages.py: language → countries (CLDR + hand edits)
-npm run data:script     # pipeline/build_script_pool.py: Read-mode sentences from Tatoeba
+npm run data:script     # pipeline/build_script_pool.py: Script-mode sentences from Tatoeba
 ```
 
 ### Hear-mode audio

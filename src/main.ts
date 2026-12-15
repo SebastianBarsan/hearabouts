@@ -24,10 +24,11 @@ interface AudioPuzzle {
   fleurs: string; flores_id: number; source: string; license: string;
 }
 
-type Mode = 'read' | 'hear';
+// 'read' is Script mode's storage key: saved progress and stats use it, so it keeps its old name.
+type Mode = 'hear' | 'read';
 const MODES: Record<Mode, { label: string; question: string }> = {
-  read: { label: 'Read', question: 'Where is this written?' },
   hear: { label: 'Hear', question: 'Where is this spoken?' },
+  read: { label: 'Script', question: 'Where is this written?' },
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -98,7 +99,7 @@ async function main() {
     }),
   ].join('');
   $('help-intro').innerHTML = hearReady
-    ? `Every day there are two puzzles: a sentence to <strong>read</strong> and a voice to <strong>hear</strong>. Find a country where the language is spoken. You get <strong>3 guesses</strong> for each.`
+    ? `Every day there are two puzzles: a voice to <strong>hear</strong> and a sentence to <strong>read</strong>. Find a country where the language is spoken. You get <strong>3 guesses</strong> for each.`
     : `Each day there's a sentence written in a language from somewhere in the world. Find a country where it's spoken. You get <strong>3 guesses</strong>.`;
   $('help-btn').onclick = () => $<HTMLDialogElement>('help').showModal();
   for (const d of document.querySelectorAll('dialog')) {
@@ -114,14 +115,14 @@ async function main() {
   };
 
   // ---- Mode tabs ------------------------------------------------------------------
-  const tabs = { read: $<HTMLButtonElement>('tab-read'), hear: $<HTMLButtonElement>('tab-hear') };
-  if (hearReady) {
-    tabs.hear.disabled = false;
-    tabs.hear.removeAttribute('title');
-    tabs.hear.textContent = 'Hear';
+  const tabs = { hear: $<HTMLButtonElement>('tab-hear'), read: $<HTMLButtonElement>('tab-read') };
+  if (!hearReady) {
+    tabs.hear.disabled = true;
+    tabs.hear.title = 'Coming soon';
+    tabs.hear.innerHTML = 'Hear <small>soon</small>';
   }
   let game: AbortController | null = null;
-  let mode: Mode = 'read';
+  let mode: Mode = 'hear';
   function startMode(m: Mode) {
     mode = m;
     for (const [k, t] of Object.entries(tabs)) t.setAttribute('aria-selected', String(k === m));
@@ -133,15 +134,16 @@ async function main() {
     tabs[m].onclick = () => {
       if (m === mode || tabs[m].disabled) return;
       const u = new URL(location.href);
-      u.hash = m === 'read' ? '' : m;
+      u.hash = m === 'hear' ? '' : 'script';
       u.searchParams.delete('puzzle'); // tester mode is per mode
       history.replaceState(null, '', u);
       save('mode', m);
       startMode(m);
     };
   }
-  const asked = location.hash.slice(1) || load<string>('mode', 'read');
-  startMode(asked === 'hear' && hearReady ? 'hear' : 'read');
+  // Hear is the default; #script (or the old #read) opens Script mode.
+  const asked = location.hash.slice(1) || load<string>('mode', 'hear');
+  startMode(asked === 'script' || asked === 'read' || !hearReady ? 'read' : 'hear');
 
   if (!load('seenHelp', false)) {
     $<HTMLDialogElement>('help').showModal();
@@ -505,7 +507,7 @@ async function main() {
     }
 
     async function share() {
-      const text = shareText(num, label, results, location.origin + location.pathname + (m === 'read' ? '' : `#${m}`), bonus?.right);
+      const text = shareText(num, label, results, location.origin + location.pathname + (m === 'hear' ? '#hear' : '#script'), bonus?.right);
       try {
         if (navigator.share && matchMedia('(pointer: coarse)').matches) {
           await navigator.share({ text });

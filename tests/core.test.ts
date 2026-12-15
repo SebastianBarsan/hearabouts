@@ -96,11 +96,11 @@ test('hot/cold bands', () => {
 
 test('share text has no spoilers', () => {
   const results = [evaluateGuess(geo, 'DEU', ['GEO']), evaluateGuess(geo, 'GEO', ['GEO'])];
-  const text = shareText(12, 'Read', results);
-  assert.match(text, /^Hearabouts #12 · Read \S+🟩 2\/3$/u);
+  const text = shareText(12, 'Script', results);
+  assert.match(text, /^Hearabouts #12 · Script \S+🟩 2\/3$/u);
   assert.ok(!/Georgia|Germany|GEO|DEU/.test(text));
-  assert.match(shareText(12, 'Read', results, undefined, true), / 2\/3 \+🗣️$/u);
-  assert.doesNotMatch(shareText(12, 'Read', results.slice(0, 1), undefined, true), /🗣️/u); // lost: no bonus
+  assert.match(shareText(12, 'Script', results, undefined, true), / 2\/3 \+🗣️$/u);
+  assert.doesNotMatch(shareText(12, 'Script', results.slice(0, 1), undefined, true), /🗣️/u); // lost: no bonus
 });
 
 test('bonus round only accepts exact language names and aliases', () => {

@@ -153,6 +153,13 @@ export class WorldMap {
     });
   }
 
+  /** Back to a blank map: no colours, no selection, unlocked (used when switching mode). */
+  clear() {
+    this.setSelected(null);
+    for (const code of this.shapes.keys()) this.setBand(code, null);
+    this.locked = false;
+  }
+
   /** Smoothly zoom so the given countries fill the view (capped for tiny ones). */
   zoomTo(codes: string[], maxK = 8) {
     const fs = codes.map((c) => this.shapes.get(c)?.feature).filter(Boolean) as CountryFeature[];

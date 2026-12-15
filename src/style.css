@@ -111,6 +111,37 @@ main { max-width: 912px; width: 100%; margin: 0 auto; padding: 0 16px; flex: 1; 
   font-weight: 500; overflow-wrap: anywhere; text-align: center;
   min-height: 1.5em;
 }
+/* Hear mode: play button, waveform that fills as the clip plays, time. */
+.player {
+  display: flex; align-items: center; gap: 14px; margin: 14px auto 0; max-width: 560px;
+}
+.play-btn {
+  flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0;
+  background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: transform 0.12s;
+}
+.play-btn:active { transform: scale(0.94); }
+.play-btn svg { width: 26px; height: 26px; fill: currentColor; }
+.play-btn svg.stroke { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.wave {
+  flex: 1; min-width: 0; height: 52px; display: flex; align-items: center; gap: 2px; cursor: pointer;
+  border-radius: 8px; outline-offset: 4px;
+}
+.wave:focus-visible { outline: 2px solid var(--accent); }
+.wave i {
+  flex: 1; height: calc(var(--h) * 100%); min-height: 3px; border-radius: 2px;
+  background: var(--line); transition: background 0.1s;
+}
+.wave i.on { background: var(--accent); }
+.player:not(.playing) .wave i.on { background: color-mix(in srgb, var(--accent) 70%, var(--line)); }
+.time { flex: none; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--muted); font-size: 0.9rem; }
+.player.failed .time { color: var(--b-touching); min-width: auto; }
+@media (max-width: 420px) {
+  .player { gap: 10px; }
+  .play-btn { width: 50px; height: 50px; }
+}
+
 .pips { display: flex; gap: 6px; }
 .pip {
   display: inline-block; width: 12px; height: 12px; border-radius: 4px;

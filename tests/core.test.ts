@@ -176,3 +176,53 @@ test('no clue or translation names its answer country or language', () => {
     assert.ok(!/[0-9]/.test(p.text), `puzzle ${p.id} has digits`);
   }
 });
+
+// ---- Hear mode ------------------------------------------------------------------------
+const audioPool: {
+  id: string; lang: string; duration: number; lufs: number; peaks: number[]; transcript: string; translation_en: string;
+}[] = read('audio_pool.json');
+// Reviewing is optional (unreviewed languages publish their best clips by DNSMOS), but a clip
+// rejected by hand must never reach the game.
+const rejected: string[] = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL('../pipeline/audio_approved.json', import.meta.url), 'utf8')).rejected;
+  } catch {
+    return [];
+  }
+})();
+
+test('no audio clip was rejected by hand, and each is within 1 LU of -16 LUFS', () => {
+  const bad = new Set(rejected);
+  for (const c of audioPool) {
+    assert.ok(!bad.has(c.id), `${c.id} was rejected in pipeline/audio_approved.json`);
+    assert.ok(Math.abs(c.lufs + 16) <= 1, `${c.id} is ${c.lufs} LUFS`);
+    assert.ok(c.duration >= 4 && c.duration <= 10, `${c.id} lasts ${c.duration}s`);
+    for (const ext of ['opus', 'mp3']) {
+      assert.ok(readFileSync(new URL(`../public/audio/${c.id}.${ext}`, import.meta.url)).length > 1000, `${c.id}.${ext}`);
+    }
+  }
+  assert.equal(new Set(audioPool.map((c) => c.id)).size, audioPool.length);
+});
+
+test('every audio clip has a language whose answers are on the map, and gives nothing away', () => {
+  const byCode = new Map(languages.map((l) => [l.code, l]));
+  for (const c of audioPool) {
+    const lang = byCode.get(c.lang);
+    assert.ok(lang, `${c.id}: unknown language ${c.lang}`);
+    assert.ok(lang.answers.length && lang.answers.every((a) => geo.has(a)), `${lang.name} answers`);
+    const words = [lang.name.split(' ')[0], ...lang.answers.flatMap((a) => [geo.name(a), ...geo.aliases(a)])];
+    for (const w of words) {
+      const re = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+      assert.ok(!re.test(c.translation_en), `${c.id} (${lang.name}) mentions ${w}`);
+      assert.ok(!re.test(c.transcript), `${c.id} (${lang.name}) mentions ${w}`);
+    }
+  }
+});
+
+test('hear and read days are independent but repeat-free', () => {
+  if (!audioPool.length) return;
+  const hl = audioPool.map((c) => c.lang);
+  const seen = new Set<number>();
+  for (let d = 0; d < audioPool.length; d++) seen.add(dailyIndex(addDays(EPOCH, d), 'hear', hl));
+  assert.equal(seen.size, audioPool.length);
+});

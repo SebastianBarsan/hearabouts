@@ -9,19 +9,18 @@ import { currentStreak, emptyStats, recordNamed, recordResult, type Stats } from
 import { load, save } from './core/storage.ts';
 import { loadScriptFont } from './ui/fonts.ts';
 import { WorldMap } from './ui/map.ts';
+import { combobox } from './ui/combobox.ts';
 import { ClipPlayer, clipUrl } from './ui/player.ts';
 
 interface Language { code: string; name: string; script: string; answers: string[]; aliases?: string[] }
 /** Bonus round outcome: what the player typed ('' if skipped) and whether it named the language. */
 interface Bonus { guess: string; right: boolean }
 interface Progress { guesses: string[]; bonus?: Bonus }
-interface ScriptPuzzle {
-  id: number; lang: string; text: string; translation_en: string; translation_id: number;
-  source: string; author: string; license: string;
-}
+// Only the fields the game reads. The pool files also carry source, author and licence
+// for the credits page and the tests.
+interface ScriptPuzzle { id: number; lang: string; text: string; translation_en: string }
 interface AudioPuzzle {
   id: string; lang: string; duration: number; peaks: number[]; transcript: string; translation_en: string;
-  fleurs: string; flores_id: number; source: string; license: string;
 }
 
 // 'read' is Script mode's storage key: saved progress and stats use it, so it keeps its old name.
@@ -281,59 +280,22 @@ async function main() {
     }
 
     // ---- Search -----------------------------------------------------------------
-    const list = $<HTMLUListElement>('suggestions');
     const entries = geo.codes.map((c) => ({ code: c, name: geo.name(c), keys: [geo.name(c), ...geo.aliases(c)].map(norm) }));
-    let active = 0;
-    let shown: typeof entries = [];
-
-    function suggest() {
-      const q = norm(search.value.trim());
-      if (!q) { closeList(); return; }
-      const starts = entries.filter((e) => e.keys.some((k) => k.startsWith(q) || k.includes(` ${q}`)));
-      const contains = entries.filter((e) => !starts.includes(e) && e.keys.some((k) => k.includes(q)));
-      shown = [...starts, ...contains].slice(0, 6);
-      active = 0;
-      list.innerHTML = shown
-        .map((e, i) => {
-          const done = results.some((r) => r.code === e.code);
-          return `<li role="option" id="opt-${i}" data-code="${e.code}" aria-selected="${i === active}" ${done ? 'aria-disabled="true"' : ''}>${esc(e.name)}${done ? ' <small>guessed</small>' : ''}</li>`;
-        })
-        .join('');
-      list.hidden = !shown.length;
-      search.setAttribute('aria-expanded', String(!list.hidden));
-      search.setAttribute('aria-activedescendant', shown.length ? 'opt-0' : '');
-    }
-    function closeList() {
-      list.hidden = true;
-      shown = [];
-      search.setAttribute('aria-expanded', 'false');
-    }
-    function highlight(i: number) {
-      active = (i + shown.length) % shown.length;
-      [...list.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === active)));
-      search.setAttribute('aria-activedescendant', `opt-${active}`);
-    }
-    function choose(i: number) {
-      const e = shown[i];
-      if (!e) return;
-      search.value = e.name;
-      closeList();
-      select(e.code, true);
-    }
-    closeList();
-    search.addEventListener('input', () => { select(null, true); suggest(); }, on);
-    search.addEventListener('keydown', (ev) => {
-      if (list.hidden) return;
-      if (ev.key === 'ArrowDown') { ev.preventDefault(); highlight(active + 1); }
-      else if (ev.key === 'ArrowUp') { ev.preventDefault(); highlight(active - 1); }
-      else if (ev.key === 'Enter') { ev.preventDefault(); choose(active); }
-      else if (ev.key === 'Escape') closeList();
-    }, on);
-    search.addEventListener('blur', () => setTimeout(() => document.activeElement !== search && closeList(), 150), on);
-    list.addEventListener('pointerdown', (ev) => {
-      const li = (ev.target as Element).closest('li');
-      if (li) { ev.preventDefault(); choose([...list.children].indexOf(li)); }
-    }, on);
+    const guessed = (code: string) => results.some((r) => r.code === code);
+    combobox(search, $<HTMLUListElement>('suggestions'), {
+      search: (text) => {
+        const q = norm(text.trim());
+        if (!q) return [];
+        const starts = entries.filter((e) => e.keys.some((k) => k.startsWith(q) || k.includes(` ${q}`)));
+        const contains = entries.filter((e) => !starts.includes(e) && e.keys.some((k) => k.includes(q)));
+        return [...starts, ...contains].slice(0, 6);
+      },
+      render: (e) => `${esc(e.name)}${guessed(e.code) ? ' <small>guessed</small>' : ''}`,
+      disabled: (e) => guessed(e.code),
+      onInput: () => select(null, true),
+      onChoose: (e) => { search.value = e.name; select(e.code, true); },
+      signal,
+    });
     $('guess-form').addEventListener('submit', (ev) => { ev.preventDefault(); submit(); }, on);
 
     // ---- Rendering --------------------------------------------------------------
@@ -407,37 +369,11 @@ async function main() {
           </div>`;
         $('result').hidden = false;
         const input = $<HTMLInputElement>('bonus-input');
-        const bl = $<HTMLUListElement>('bonus-list');
-        let opts: ReturnType<typeof suggestLanguages<Language>> = [];
-        let act = 0;
-        const close = () => { bl.hidden = true; opts = []; input.setAttribute('aria-expanded', 'false'); };
-        const mark = (i: number) => {
-          act = (i + opts.length) % opts.length;
-          [...bl.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === act)));
-          input.setAttribute('aria-activedescendant', `bopt-${act}`);
-        };
-        const pick = (i: number) => { const o = opts[i]; if (o) { input.value = o.lang.name; close(); } };
-        input.addEventListener('input', () => {
-          opts = suggestLanguages(input.value, languages);
-          act = 0;
-          bl.innerHTML = opts
-            .map((o, i) => `<li role="option" id="bopt-${i}" aria-selected="${i === 0}">${esc(o.lang.name)}${o.via ? ` <small>${esc(o.via)}</small>` : ''}</li>`)
-            .join('');
-          bl.hidden = !opts.length;
-          input.setAttribute('aria-expanded', String(!bl.hidden));
-          input.setAttribute('aria-activedescendant', opts.length ? 'bopt-0' : '');
-        });
-        input.addEventListener('keydown', (ev) => {
-          if (bl.hidden) return;
-          if (ev.key === 'ArrowDown') { ev.preventDefault(); mark(act + 1); }
-          else if (ev.key === 'ArrowUp') { ev.preventDefault(); mark(act - 1); }
-          else if (ev.key === 'Enter') { ev.preventDefault(); pick(act); }
-          else if (ev.key === 'Escape') close();
-        });
-        input.addEventListener('blur', () => setTimeout(() => document.activeElement !== input && close(), 150));
-        bl.addEventListener('pointerdown', (ev) => {
-          const li = (ev.target as Element).closest('li');
-          if (li) { ev.preventDefault(); pick([...bl.children].indexOf(li)); }
+        combobox(input, $<HTMLUListElement>('bonus-list'), {
+          search: (text) => suggestLanguages(text, languages),
+          render: (o) => `${esc(o.lang.name)}${o.via ? ` <small>${esc(o.via)}</small>` : ''}`,
+          onChoose: (o) => { input.value = o.lang.name; },
+          signal,
         });
         $('bonus-form').addEventListener('submit', (ev) => {
           ev.preventDefault();

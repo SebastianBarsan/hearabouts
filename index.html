@@ -84,12 +84,17 @@
       <ul class="legend" id="legend"></ul>
       <p class="muted">Some languages have several correct countries. Any one of them counts.</p>
       <p>Found the country? For a <strong>bonus</strong>, name the language too.</p>
+      <p>Want more? After the daily puzzle, press <strong>Practice</strong> for as many extra puzzles as you like. They have their own stats and don't touch your daily streak.</p>
       <form method="dialog"><button class="primary wide">Play</button></form>
     </dialog>
 
     <dialog id="stats" class="modal">
       <form method="dialog"><button class="close" aria-label="Close">×</button></form>
       <h2>Statistics · <span id="stats-mode">Hear</span></h2>
+      <div class="tabs stats-tabs" role="tablist" aria-label="Which games">
+        <button role="tab" class="tab" id="stats-daily" aria-selected="true">Daily</button>
+        <button role="tab" class="tab" id="stats-practice" aria-selected="false">Practice</button>
+      </div>
       <div id="stats-body"></div>
     </dialog>
 

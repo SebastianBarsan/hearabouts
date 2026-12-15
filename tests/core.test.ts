@@ -6,7 +6,8 @@ import { dailyIndex, dayNumber, playOrder, puzzleNumber, EPOCH, LANG_GAP } from 
 import { Geo, bearing, compassPoint, type CountryData } from '../src/core/geo.ts';
 import { bandFor, evaluateGuess } from '../src/core/scoring.ts';
 import { shareText } from '../src/core/share.ts';
-import { emptyStats, recordResult, recordNamed, currentStreak } from '../src/core/stats.ts';
+import { emptyStats, recordResult, recordNamed, currentStreak, emptyPracticeStats, recordPractice } from '../src/core/stats.ts';
+import { pickPractice, upcomingDailies, DAILY_GUARD_DAYS } from '../src/core/practice.ts';
 import { findLanguage, nameKeys, suggestLanguages, type NamedLanguage } from '../src/core/language.ts';
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../public/data/${p}`, import.meta.url), 'utf8'));
@@ -225,4 +226,37 @@ test('hear and read days are independent but repeat-free', () => {
   const seen = new Set<number>();
   for (let d = 0; d < audioPool.length; d++) seen.add(dailyIndex(addDays(EPOCH, d), 'hear', hl));
   assert.equal(seen.size, audioPool.length);
+});
+
+test('practice never serves an upcoming daily and goes through the pool before repeating', () => {
+  const today = addDays(EPOCH, 40);
+  const blocked = upcomingDailies(today, 'read', langs);
+  for (let d = 0; d < DAILY_GUARD_DAYS; d++) assert.ok(blocked.has(dailyIndex(addDays(today, d), 'read', langs)));
+  let seen: number[] = [];
+  let current: number | null = null;
+  const picked = new Set<number>();
+  const open = pool.length - blocked.size;
+  for (let n = 0; n < open; n++) {
+    const r = pickPractice(langs, seen, blocked, current);
+    assert.ok(!blocked.has(r.index), 'served an upcoming daily');
+    assert.notEqual(r.index, current);
+    picked.add(r.index);
+    ({ seen } = r);
+    current = r.index;
+  }
+  assert.equal(picked.size, open, 'repeated a puzzle before the pool ran out');
+  const again = pickPractice(langs, seen, blocked, current); // pool used up: starts a new pass
+  assert.equal(again.seen.length, 1);
+});
+
+test('practice stats are separate and count wins in a row', () => {
+  let s = emptyPracticeStats();
+  s = recordPractice(s, true, 2);
+  s = recordPractice(s, true, 1);
+  s = recordPractice(s, false, 3);
+  s = recordPractice(s, true, 3);
+  assert.deepEqual(
+    { played: s.played, wins: s.wins, streak: s.streak, maxStreak: s.maxStreak, dist: s.dist },
+    { played: 4, wins: 3, streak: 1, maxStreak: 2, dist: [1, 1, 1, 1] },
+  );
 });

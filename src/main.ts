@@ -1,11 +1,14 @@
 import './style.css';
 import type { Topology } from 'topojson-specification';
-import { dailyIndex, dateKey, dayNumber, LANG_GAP, msUntilTomorrow, puzzleNumber } from './core/daily.ts';
+import { dailyIndex, dateKey, dayNumber, msUntilTomorrow, puzzleNumber } from './core/daily.ts';
+import { pickPractice, upcomingDailies } from './core/practice.ts';
 import { compassPoint, Geo, type CountryData } from './core/geo.ts';
 import { BANDS, bandInfo, evaluateGuess, isOver, MAX_GUESSES, type GuessResult } from './core/scoring.ts';
 import { shareText } from './core/share.ts';
 import { findLanguage, suggestLanguages } from './core/language.ts';
-import { currentStreak, emptyStats, recordNamed, recordResult, type Stats } from './core/stats.ts';
+import {
+  currentStreak, emptyPracticeStats, emptyStats, recordNamed, recordPractice, recordResult, type PracticeStats, type Stats,
+} from './core/stats.ts';
 import { load, save } from './core/storage.ts';
 import { loadScriptFont } from './ui/fonts.ts';
 import { WorldMap } from './ui/map.ts';
@@ -16,6 +19,8 @@ interface Language { code: string; name: string; script: string; answers: string
 /** Bonus round outcome: what the player typed ('' if skipped) and whether it named the language. */
 interface Bonus { guess: string; right: boolean }
 interface Progress { guesses: string[]; bonus?: Bonus }
+/** The practice puzzle in play: its pool index, its id (to notice a republished pool) and progress. */
+interface PracticeState extends Progress { index: number; id: string }
 // Only the fields the game reads. The pool files also carry source, author and licence
 // for the credits page and the tests.
 interface ScriptPuzzle { id: number; lang: string; text: string; translation_en: string }
@@ -153,11 +158,29 @@ async function main() {
   function play(m: Mode, signal: AbortSignal) {
     const { label, question } = MODES[m];
     const pool: (ScriptPuzzle | AudioPuzzle)[] = m === 'hear' ? audioPool : scriptPool;
-    // Tester mode (dev server only): ?puzzle=N plays pool entry N without touching
-    // the daily progress or stats, and offers Next / Skip to keep playing.
-    const practiceParam = import.meta.env.DEV ? new URLSearchParams(location.search).get('puzzle') : null;
-    const practice = practiceParam !== null && /^\d+$/.test(practiceParam);
-    const index = practice ? Number(practiceParam) % pool.length : dailyIndex(key, m, pool.map((p) => p.lang));
+    const langs = pool.map((p) => p.lang);
+    // Practice (?practice): unlimited extra puzzles with their own stats. The current
+    // puzzle lives in storage, not the URL, so nothing on screen gives it away.
+    // Testers on the dev server can also force a pool entry with ?puzzle=N.
+    const params = new URLSearchParams(location.search);
+    const tester = import.meta.env.DEV && /^\d+$/.test(params.get('puzzle') ?? '') ? Number(params.get('puzzle')) % pool.length : null;
+    const practice = params.has('practice') || tester !== null;
+    const practiceKey = `practice:${m}`;
+    const seenKey = `practiceSeen:${m}`;
+    const pickNext = (current: number | null): PracticeState => {
+      const r = pickPractice(langs, load<number[]>(seenKey, []), upcomingDailies(key, m, langs), current);
+      save(seenKey, r.seen);
+      return { index: r.index, id: String(pool[r.index].id), guesses: [] };
+    };
+    let state: PracticeState | null = null;
+    if (practice) {
+      state = load<PracticeState | null>(practiceKey, null);
+      if (tester !== null && state?.index !== tester) state = { index: tester, id: String(pool[tester].id), guesses: [] };
+      // A republished pool can move puzzles around: start a fresh one if it no longer matches.
+      if (!state || String(pool[state.index]?.id) !== state.id) state = pickNext(null);
+      save(practiceKey, state);
+    }
+    const index = state ? state.index : dailyIndex(key, m, langs);
     const puzzle = pool[index];
     const lang = languages.find((l) => l.code === puzzle.lang)!;
     const answers = lang.answers.filter((a) => geo.has(a));
@@ -169,42 +192,42 @@ async function main() {
     $('guesses').innerHTML = '';
     $('result').hidden = true;
     $('result').innerHTML = '';
-    document.querySelector('.skip')?.remove();
+    for (const b of document.querySelectorAll('.skip')) b.remove();
 
     // ---- Clue -------------------------------------------------------------------
-    document.title = practice ? `Hearabouts practice ${index}` : `Hearabouts #${num} · ${label}`;
-    $('puzzle-no').textContent = practice ? `practice ${index}` : `#${num}`;
+    document.title = practice ? `Hearabouts practice · ${label}` : `Hearabouts #${num} · ${label}`;
+    $('puzzle-no').textContent = practice ? 'practice' : `#${num}`;
     $('clue-q').textContent = question;
     $('stats-mode').textContent = label;
-    // Practice remembers what it has shown, so it gets through the whole pool before
-    // repeating a puzzle, and avoids languages from the last few puzzles.
-    const seenKey = `practiceSeen:${m}`;
-    if (practice) {
-      const seen = load<number[]>(seenKey, []).filter((i) => i !== index);
-      save(seenKey, [...seen, index]);
-    }
-    const nextPractice = () => {
-      let seen = load<number[]>(seenKey, []);
-      if (!seen.includes(index)) seen.push(index);
-      let unseen = pool.map((_, i) => i).filter((i) => !seen.includes(i));
-      if (!unseen.length) { seen = [index]; unseen = pool.map((_, i) => i).filter((i) => i !== index); }
-      save(seenKey, seen);
-      const recent = new Set(seen.slice(-LANG_GAP).map((i) => pool[i].lang));
-      const fresh = unseen.filter((i) => !recent.has(pool[i].lang));
-      const from = fresh.length ? fresh : unseen;
-      const i = from[Math.floor(Math.random() * from.length)];
+    document.body.classList.toggle('practicing', practice);
+
+    /** Switch between practice and the daily in place, keeping the mode. */
+    const goTo = (toPractice: boolean) => {
       const u = new URL(location.href);
-      u.searchParams.set('puzzle', String(i));
-      u.searchParams.delete('date');
-      location.href = u.toString();
+      u.searchParams.delete('puzzle');
+      if (toPractice) u.searchParams.set('practice', '');
+      else u.searchParams.delete('practice');
+      history.replaceState(null, '', u.toString().replace('practice=', 'practice'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      startMode(m);
     };
-    if (import.meta.env.DEV) {
-      const skip = document.createElement('button');
-      skip.className = 'skip';
-      skip.textContent = practice ? 'Skip →' : 'Practice →';
-      skip.title = 'Tester mode: play a random puzzle';
-      skip.onclick = nextPractice;
-      $('pips').before(skip);
+    const nextPractice = () => {
+      save(practiceKey, pickNext(index));
+      goTo(true);
+    };
+    const headBtn = (text: string, title: string, onclick: () => void) => {
+      const b = document.createElement('button');
+      b.className = 'skip';
+      b.textContent = text;
+      b.title = title;
+      b.onclick = onclick;
+      $('pips').before(b);
+    };
+    if (practice) {
+      headBtn('← Daily', "Back to today's puzzle", () => goTo(false));
+      headBtn('Skip →', 'Skip this one (not counted)', nextPractice);
+    } else if (import.meta.env.DEV) {
+      headBtn('Practice →', 'Tester shortcut: go to practice', () => goTo(true));
     }
 
     const clue = $('clue-text');
@@ -236,7 +259,12 @@ async function main() {
 
     // ---- State ------------------------------------------------------------------
     const progressKey = `${m}:${key}`;
-    const saved: Progress = practice ? { guesses: [] } : load<Progress>(progressKey, { guesses: [] });
+    const saved: Progress = state ?? load<Progress>(progressKey, { guesses: [] });
+    const saveProgress = () => {
+      const p: Progress = { guesses: results.map((x) => x.code), ...(bonus && { bonus }) };
+      if (state) save(practiceKey, (state = { ...state, ...p }));
+      else save(progressKey, p);
+    };
     let bonus: Bonus | undefined = saved.bonus;
     const results: GuessResult[] = saved.guesses
       .filter((g) => geo.has(g))
@@ -269,7 +297,7 @@ async function main() {
       if (!selected || isOver(results)) return;
       const r = evaluateGuess(geo, selected, answers);
       results.push(r);
-      if (!practice) save(progressKey, { guesses: results.map((x) => x.code) } satisfies Progress);
+      saveProgress();
       map.setSelected(null);
       selected = null;
       search.value = '';
@@ -332,8 +360,10 @@ async function main() {
     function finish(fresh: boolean) {
       const won = results.some((r) => r.correct);
       if (!practice) {
-        const stats = recordResult(load<Stats>(`stats:${m}`, emptyStats()), day, won, results.length);
-        save(`stats:${m}`, stats);
+        save(`stats:${m}`, recordResult(load<Stats>(`stats:${m}`, emptyStats()), day, won, results.length));
+      } else if (fresh) {
+        // Practice has no day to dedupe on, so count only the moment it ends, not on reload.
+        save(`practiceStats:${m}`, recordPractice(load<PracticeStats>(`practiceStats:${m}`, emptyPracticeStats()), won, results.length));
       }
 
       for (const a of answers) if (!results.some((r) => r.code === a)) map.setBand(a, 'answer');
@@ -403,15 +433,26 @@ async function main() {
           <p class="orig" dir="auto" style="font-family:${revealFont.replace(/"/g, "'")}">${esc(revealText)}</p>
           <p class="trans">“${esc(puzzle.translation_en)}”</p>
         </blockquote>
+        ${practice ? `
         <div class="actions">
-          ${import.meta.env.DEV ? '<button class="primary" id="next-btn">Next puzzle →</button>' : ''}
-          <button class="${import.meta.env.DEV ? 'ghost' : 'primary'}" id="share-btn">Share${import.meta.env.DEV ? '' : ' result'}</button>
+          <button class="primary" id="next-btn">Next puzzle →</button>
           <button class="ghost" id="stats-inline">Stats</button>
         </div>
-        ${practice ? '' : '<p class="next">Next puzzle in <span id="countdown"></span></p>'}`;
+        <p class="next"><button type="button" class="link" id="daily-btn">Back to today's puzzle</button></p>` : `
+        <div class="actions">
+          <button class="primary" id="share-btn">Share result</button>
+          <button class="ghost" id="practice-btn">Practice</button>
+          <button class="ghost" id="stats-inline">Stats</button>
+        </div>
+        <p class="next">Next puzzle in <span id="countdown"></span></p>`}`;
       $('result').hidden = false;
-      $('share-btn').onclick = () => share();
-      if (import.meta.env.DEV) $('next-btn').onclick = nextPractice;
+      if (practice) {
+        $('next-btn').onclick = nextPractice;
+        $('daily-btn').onclick = () => goTo(false);
+      } else {
+        $('share-btn').onclick = () => share();
+        $('practice-btn').onclick = () => goTo(true);
+      }
       $('stats-inline').onclick = () => openStats();
       tick();
       if (justAnswered) $('result').querySelector('.bonus-res')?.classList.add('new');
@@ -420,9 +461,12 @@ async function main() {
     function answerBonus(guess: string, right: boolean) {
       if (bonus) return;
       bonus = { guess, right };
-      if (!practice) {
-        save(progressKey, { guesses: results.map((x) => x.code), bonus } satisfies Progress);
-        if (bonus.right) save(`stats:${m}`, recordNamed(load<Stats>(`stats:${m}`, emptyStats()), day));
+      saveProgress();
+      if (right && practice) {
+        const s = load<PracticeStats>(`practiceStats:${m}`, emptyPracticeStats());
+        save(`practiceStats:${m}`, { ...s, named: s.named + 1 });
+      } else if (right) {
+        save(`stats:${m}`, recordNamed(load<Stats>(`stats:${m}`, emptyStats()), day));
       }
       showResult(true);
     }
@@ -453,26 +497,39 @@ async function main() {
     }
 
     // ---- Stats ------------------------------------------------------------------
-    function openStats() {
-      const s = load<Stats>(`stats:${m}`, emptyStats());
+    // Daily and practice stats are kept apart; the dialog switches between them.
+    function renderStats(view: 'daily' | 'practice') {
+      const daily = view === 'daily';
+      const s = daily ? load<Stats>(`stats:${m}`, emptyStats()) : load<PracticeStats>(`practiceStats:${m}`, emptyPracticeStats());
+      const streak = daily ? currentStreak(s as Stats, day) : s.streak;
       const max = Math.max(1, ...s.dist);
-      const today = results.some((r) => r.correct) && isOver(results) ? results.length - 1 : -1;
+      // Highlight the bar for the puzzle on screen, if it's finished and belongs to this view.
+      const won = results.some((r) => r.correct);
+      const mark = daily === !practice && isOver(results) ? (won ? results.length - 1 : MAX_GUESSES) : -1;
+      $('stats-daily').setAttribute('aria-selected', String(daily));
+      $('stats-practice').setAttribute('aria-selected', String(!daily));
       $('stats-body').innerHTML = `
         <div class="stat-row">
           <div><b>${s.played}</b><span>Played</span></div>
           <div><b>${s.played ? Math.round((100 * s.wins) / s.played) : 0}</b><span>Win %</span></div>
-          <div><b>${currentStreak(s, day)}</b><span>Streak</span></div>
+          <div><b>${streak}</b><span>${daily ? 'Streak' : 'Win run'}</span></div>
           <div><b>${s.maxStreak}</b><span>Best</span></div>
         </div>
         ${s.wins ? `<p class="muted named">Bonus: named the language in ${s.named ?? 0} of ${s.wins} win${s.wins === 1 ? '' : 's'}</p>` : ''}
+        ${!daily && !s.played ? '<p class="muted named">No practice games yet. Finish a daily puzzle, then press Practice.</p>' : ''}
         <h3>Guess distribution</h3>
         <div class="dist">
           ${s.dist.map((n, i) => `
             <div class="bar-row"><span>${i < MAX_GUESSES ? i + 1 : 'X'}</span>
-              <div class="bar${i === today ? ' today' : ''}" style="--w:${Math.max(8, (100 * n) / max)}%">${n}</div></div>`).join('')}
+              <div class="bar${i === mark ? ' today' : ''}" style="--w:${Math.max(8, (100 * n) / max)}%">${n}</div></div>`).join('')}
         </div>`;
+    }
+    function openStats() {
+      renderStats(practice ? 'practice' : 'daily');
       $<HTMLDialogElement>('stats').showModal();
     }
+    $('stats-daily').onclick = () => renderStats('daily');
+    $('stats-practice').onclick = () => renderStats('practice');
     $('stats-btn').onclick = openStats;
 
     render();

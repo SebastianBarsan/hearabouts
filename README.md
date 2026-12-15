@@ -17,7 +17,7 @@ The generated data in `public/data/` is committed, so the site runs without the 
 
 ## Data pipeline
 
-Needs Node and Python 3 (standard library only).
+Needs Node and Python 3 (standard library only). The npm scripts use the project venv below if it exists, otherwise `py` on Windows or `python3` elsewhere.
 
 ```sh
 npm run data:geo        # pipeline/build_geo.mjs: map, country names, border-distance matrix
@@ -30,8 +30,8 @@ npm run data:script     # pipeline/build_script_pool.py: Script-mode sentences f
 Needs a project venv with numpy, onnxruntime and imageio-ffmpeg (ffmpeg comes with it):
 
 ```sh
-py -m venv pipeline/.venv
-pipeline/.venv/Scripts/python -m pip install numpy onnxruntime imageio-ffmpeg
+py -m venv pipeline/.venv          # macOS/Linux: python3 -m venv pipeline/.venv
+pipeline/.venv/Scripts/python -m pip install numpy onnxruntime imageio-ffmpeg   # macOS/Linux: pipeline/.venv/bin/python
 
 npm run audio:shortlist   # FLEURS-R: filter, DNSMOS-score, trim, loudnorm to -16 LUFS, Opus + MP3; best 10 per language
 npm run audio:review      # http://localhost:8765: listen and keep/reject; saves pipeline/audio_approved.json as you go

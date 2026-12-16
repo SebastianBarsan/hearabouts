@@ -19,9 +19,12 @@ export function save(key: string, value: unknown): void {
   }
 }
 
-/** One stored value: read it (or the fallback), write it, or update it in place. */
-export function stored<T>(key: string, fallback: () => T) {
-  const get = () => load<T>(key, fallback());
+/**
+ * One stored object: read it, write it, or update it in place. Fields missing from
+ * what was saved take the fallback's value, so older saves pick up newer fields.
+ */
+export function stored<T extends object>(key: string, fallback: () => T) {
+  const get = (): T => ({ ...fallback(), ...load<Partial<T>>(key, {}) });
   const set = (value: T) => save(key, value);
   return { get, set, update: (f: (value: T) => T) => set(f(get())) };
 }

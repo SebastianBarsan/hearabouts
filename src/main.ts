@@ -7,7 +7,7 @@ import { BANDS, bandInfo, evaluateGuess, isOver, MAX_GUESSES, type GuessResult }
 import { shareText } from './core/share.ts';
 import { findLanguage, suggestLanguages } from './core/language.ts';
 import {
-  currentStreak, emptyPracticeStats, emptyStats, recordNamed, recordPractice, recordPracticeNamed, recordResult, type Stats,
+  currentStreak, emptyPracticeStats, emptyStats, recordNamed, recordPractice, recordPracticeNamed, recordResult,
 } from './core/stats.ts';
 import { load, save, stored } from './core/storage.ts';
 import { loadScriptFont } from './ui/fonts.ts';
@@ -498,8 +498,9 @@ async function main() {
     // Daily and practice stats are kept apart; the dialog switches between them.
     function renderStats(view: 'daily' | 'practice') {
       const daily = view === 'daily';
-      const s = daily ? dailyStats.get() : practiceStats.get();
-      const streak = daily ? currentStreak(s as Stats, day) : s.streak;
+      const d = daily ? dailyStats.get() : null;
+      const s = d ?? practiceStats.get();
+      const streak = d ? currentStreak(d, day) : s.streak;
       const max = Math.max(1, ...s.dist);
       // Highlight the bar for the puzzle on screen, if it's finished and belongs to this view.
       const won = results.some((r) => r.correct);
@@ -513,7 +514,7 @@ async function main() {
           <div><b>${streak}</b><span>${daily ? 'Streak' : 'Win run'}</span></div>
           <div><b>${s.maxStreak}</b><span>Best</span></div>
         </div>
-        ${s.wins ? `<p class="muted named">Bonus: named the language in ${s.named ?? 0} of ${s.wins} win${s.wins === 1 ? '' : 's'}</p>` : ''}
+        ${s.wins ? `<p class="muted named">Bonus: named the language in ${s.named} of ${s.wins} win${s.wins === 1 ? '' : 's'}</p>` : ''}
         ${!daily && !s.played ? '<p class="muted named">No practice games yet. Finish a daily puzzle, then press Practice.</p>' : ''}
         <h3>Guess distribution</h3>
         <div class="dist">

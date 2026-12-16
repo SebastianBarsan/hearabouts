@@ -6,7 +6,7 @@ import { dailyIndex, dayNumber, playOrder, puzzleNumber, EPOCH, LANG_GAP } from 
 import { Geo, bearing, compassPoint, type CountryData } from '../src/core/geo.ts';
 import { bandFor, evaluateGuess } from '../src/core/scoring.ts';
 import { shareText } from '../src/core/share.ts';
-import { emptyStats, recordResult, recordNamed, currentStreak, emptyPracticeStats, recordPractice } from '../src/core/stats.ts';
+import { emptyStats, recordResult, recordNamed, currentStreak, emptyPracticeStats, recordPractice, recordPracticeNamed } from '../src/core/stats.ts';
 import { pickPractice, upcomingDailies, DAILY_GUARD_DAYS } from '../src/core/practice.ts';
 import { findLanguage, nameKeys, suggestLanguages, type NamedLanguage } from '../src/core/language.ts';
 
@@ -259,4 +259,6 @@ test('practice stats are separate and count wins in a row', () => {
     { played: s.played, wins: s.wins, streak: s.streak, maxStreak: s.maxStreak, dist: s.dist },
     { played: 4, wins: 3, streak: 1, maxStreak: 2, dist: [1, 1, 1, 1] },
   );
+  s = recordPracticeNamed(recordPracticeNamed(s)); // no day to dedupe on: each one counts
+  assert.equal(s.named, 2);
 });

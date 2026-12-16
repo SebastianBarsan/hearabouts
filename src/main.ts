@@ -7,9 +7,9 @@ import { BANDS, bandInfo, evaluateGuess, isOver, MAX_GUESSES, type GuessResult }
 import { shareText } from './core/share.ts';
 import { findLanguage, suggestLanguages } from './core/language.ts';
 import {
-  currentStreak, emptyPracticeStats, emptyStats, recordNamed, recordPractice, recordResult, type PracticeStats, type Stats,
+  currentStreak, emptyPracticeStats, emptyStats, recordNamed, recordPractice, recordPracticeNamed, recordResult, type Stats,
 } from './core/stats.ts';
-import { load, save } from './core/storage.ts';
+import { load, save, stored } from './core/storage.ts';
 import { loadScriptFont } from './ui/fonts.ts';
 import { WorldMap } from './ui/map.ts';
 import { combobox } from './ui/combobox.ts';
@@ -167,6 +167,8 @@ async function main() {
     const practice = params.has('practice') || tester !== null;
     const practiceKey = `practice:${m}`;
     const seenKey = `practiceSeen:${m}`;
+    const dailyStats = stored(`stats:${m}`, emptyStats);
+    const practiceStats = stored(`practiceStats:${m}`, emptyPracticeStats);
     const pickNext = (current: number | null): PracticeState => {
       const r = pickPractice(langs, load<number[]>(seenKey, []), upcomingDailies(key, m, langs), current);
       save(seenKey, r.seen);
@@ -360,10 +362,10 @@ async function main() {
     function finish(fresh: boolean) {
       const won = results.some((r) => r.correct);
       if (!practice) {
-        save(`stats:${m}`, recordResult(load<Stats>(`stats:${m}`, emptyStats()), day, won, results.length));
+        dailyStats.update((s) => recordResult(s, day, won, results.length));
       } else if (fresh) {
         // Practice has no day to dedupe on, so count only the moment it ends, not on reload.
-        save(`practiceStats:${m}`, recordPractice(load<PracticeStats>(`practiceStats:${m}`, emptyPracticeStats()), won, results.length));
+        practiceStats.update((s) => recordPractice(s, won, results.length));
       }
 
       for (const a of answers) if (!results.some((r) => r.code === a)) map.setBand(a, 'answer');
@@ -462,12 +464,8 @@ async function main() {
       if (bonus) return;
       bonus = { guess, right };
       saveProgress();
-      if (right && practice) {
-        const s = load<PracticeStats>(`practiceStats:${m}`, emptyPracticeStats());
-        save(`practiceStats:${m}`, { ...s, named: s.named + 1 });
-      } else if (right) {
-        save(`stats:${m}`, recordNamed(load<Stats>(`stats:${m}`, emptyStats()), day));
-      }
+      if (right && practice) practiceStats.update(recordPracticeNamed);
+      else if (right) dailyStats.update((s) => recordNamed(s, day));
       showResult(true);
     }
 
@@ -500,7 +498,7 @@ async function main() {
     // Daily and practice stats are kept apart; the dialog switches between them.
     function renderStats(view: 'daily' | 'practice') {
       const daily = view === 'daily';
-      const s = daily ? load<Stats>(`stats:${m}`, emptyStats()) : load<PracticeStats>(`practiceStats:${m}`, emptyPracticeStats());
+      const s = daily ? dailyStats.get() : practiceStats.get();
       const streak = daily ? currentStreak(s as Stats, day) : s.streak;
       const max = Math.max(1, ...s.dist);
       // Highlight the bar for the puzzle on screen, if it's finished and belongs to this view.

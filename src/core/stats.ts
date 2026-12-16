@@ -71,3 +71,8 @@ export function recordNamed(s: Stats, day: number): Stats {
   if (s.lastNamedDay != null && day <= s.lastNamedDay) return s;
   return { ...s, named: (s.named ?? 0) + 1, lastNamedDay: day };
 }
+
+/** Count a correctly named language in practice (no day to dedupe on). */
+export function recordPracticeNamed(s: PracticeStats): PracticeStats {
+  return { ...s, named: s.named + 1 };
+}

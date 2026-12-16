@@ -18,3 +18,10 @@ export function save(key: string, value: unknown): void {
     /* storage unavailable: progress just won't persist */
   }
 }
+
+/** One stored value: read it (or the fallback), write it, or update it in place. */
+export function stored<T>(key: string, fallback: () => T) {
+  const get = () => load<T>(key, fallback());
+  const set = (value: T) => save(key, value);
+  return { get, set, update: (f: (value: T) => T) => set(f(get())) };
+}

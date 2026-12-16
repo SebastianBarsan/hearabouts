@@ -9,6 +9,7 @@ import { shareText } from '../src/core/share.ts';
 import { emptyStats, recordResult, recordNamed, currentStreak, emptyPracticeStats, recordPractice, recordPracticeNamed } from '../src/core/stats.ts';
 import { pickPractice, upcomingDailies, DAILY_GUARD_DAYS } from '../src/core/practice.ts';
 import { findLanguage, nameKeys, suggestLanguages, type NamedLanguage } from '../src/core/language.ts';
+import { countryEntries, fold, searchCountries } from '../src/core/search.ts';
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../public/data/${p}`, import.meta.url), 'utf8'));
 const geo = new Geo(read('countries.json') as CountryData);
@@ -261,4 +262,22 @@ test('practice stats are separate and count wins in a row', () => {
   );
   s = recordPracticeNamed(recordPracticeNamed(s)); // no day to dedupe on: each one counts
   assert.equal(s.named, 2);
+});
+
+test('country search finds names and aliases, starts of words first', () => {
+  const entries = countryEntries(geo);
+  const codes = (text: string) => searchCountries(text, entries).map((e) => e.code);
+  assert.equal(codes('germ')[0], 'DEU');
+  assert.equal(codes('  GERMANY ')[0], 'DEU');
+  assert.ok(codes("cote d'iv").includes('CIV')); // accents and apostrophes optional
+  assert.ok(codes('côte').includes('CIV'));
+  assert.ok(codes('ivory').includes('CIV')); // alias
+  assert.ok(codes('guinea bissau').includes('GNB')); // a space for the hyphen
+  assert.ok(codes('kingdom').includes('GBR')); // a later word
+  assert.ok(codes('usa').includes('USA'));
+  const land = codes('land');
+  assert.ok(land.length > 0 && land.length <= 6);
+  assert.deepEqual(codes(''), []);
+  assert.deepEqual(codes(' -- '), []);
+  assert.equal(fold("  Côte d'Ivoire "), 'cote d ivoire');
 });

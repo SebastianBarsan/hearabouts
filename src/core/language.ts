@@ -1,5 +1,6 @@
 // Bonus round: the player names the puzzle's language. Only exact names (or listed
 // aliases such as Farsi) count; the suggestion list helps them find the spelling.
+import { fold } from './search.ts';
 
 export interface NamedLanguage {
   code: string;
@@ -9,11 +10,7 @@ export interface NamedLanguage {
 
 /** "  The Norwegian-Bokmål language " -> "norwegian bokmal" */
 export function normName(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z]+/g, ' ')
+  return fold(s)
     .replace(/\b(the|language|lang)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

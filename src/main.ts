@@ -6,6 +6,7 @@ import { compassPoint, Geo, type CountryData } from './core/geo.ts';
 import { BANDS, bandInfo, evaluateGuess, isOver, MAX_GUESSES, type GuessResult } from './core/scoring.ts';
 import { shareText } from './core/share.ts';
 import { findLanguage, suggestLanguages } from './core/language.ts';
+import { countryEntries, searchCountries } from './core/search.ts';
 import {
   currentStreak, emptyPracticeStats, emptyStats, recordNamed, recordPractice, recordPracticeNamed, recordResult,
 } from './core/stats.ts';
@@ -62,8 +63,6 @@ function toast(msg: string) {
   toastTimer = setTimeout(() => (t.hidden = true), 2200);
 }
 
-const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z ]/g, '');
-
 function listJoin(xs: string[]) {
   return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 }
@@ -78,6 +77,7 @@ async function main() {
     getJSON<AudioPuzzle[]>('audio_pool.json').catch(() => [] as AudioPuzzle[]),
   ]);
   const geo = new Geo(countryData);
+  const countries = countryEntries(geo);
   const key = todayKey();
   const day = dayNumber(key);
   const num = puzzleNumber(key);
@@ -310,16 +310,9 @@ async function main() {
     }
 
     // ---- Search -----------------------------------------------------------------
-    const entries = geo.codes.map((c) => ({ code: c, name: geo.name(c), keys: [geo.name(c), ...geo.aliases(c)].map(norm) }));
     const guessed = (code: string) => results.some((r) => r.code === code);
     combobox(search, $<HTMLUListElement>('suggestions'), {
-      search: (text) => {
-        const q = norm(text.trim());
-        if (!q) return [];
-        const starts = entries.filter((e) => e.keys.some((k) => k.startsWith(q) || k.includes(` ${q}`)));
-        const contains = entries.filter((e) => !starts.includes(e) && e.keys.some((k) => k.includes(q)));
-        return [...starts, ...contains].slice(0, 6);
-      },
+      search: (text) => searchCountries(text, countries),
       render: (e) => `${esc(e.name)}${guessed(e.code) ? ' <small>guessed</small>' : ''}`,
       disabled: (e) => guessed(e.code),
       onInput: () => select(null, true),

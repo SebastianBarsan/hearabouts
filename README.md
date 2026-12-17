@@ -2,13 +2,17 @@
 
 A daily geography game. Hear someone speak or read a sentence, then click the country it comes from. Three guesses; each miss shows the border-to-border distance to the nearest correct country, a hot/cold colour and an arrow pointing toward it.
 
+After a win there is a one-try **bonus**: name the language.
+
 Modes: **Hear** (a 4–10 s voice clip, the default) and **Script** (a written sentence). Until an audio pool has been published the Hear tab stays disabled and the game opens in Script.
+
+**Practice** (`?practice`): after the daily puzzle, a Practice button gives unlimited extra puzzles in either mode. They have their own stats, never touch the daily streak, and never serve today's or the next 30 days' daily puzzles. It works through the whole pool before repeating, and a reload resumes the current puzzle.
 
 ## Run it
 
 ```sh
 npm install
-npm run dev        # http://localhost:5173  (add ?date=2027-01-05 to preview another day)
+npm run dev        # http://localhost:5173  (dev only: ?date=2027-01-05 previews another day, ?puzzle=12 opens pool puzzle 12 as practice)
 npm test           # game-logic and data acceptance checks
 npm run build      # static site in dist/
 ```

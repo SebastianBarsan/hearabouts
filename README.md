@@ -1,5 +1,7 @@
 # Hearabouts
 
+**Play now at [hearabouts.onrender.com](https://hearabouts.onrender.com/)**
+
 A daily geography game. Hear someone speak or read a sentence, then click the country it comes from. Three guesses; each miss shows the border-to-border distance to the nearest correct country, a hot/cold colour and an arrow pointing toward it.
 
 After a win there is a one-try **bonus**: name the language.

@@ -111,6 +111,13 @@ main { max-width: 912px; width: 100%; margin: 0 auto; padding: 0 16px; flex: 1; 
   font-weight: 500; overflow-wrap: anywhere; text-align: center;
   min-height: 1.5em;
 }
+/* Flag mode: the flag, framed so white edges still show on a white card. */
+.flag {
+  display: block; margin: 14px auto 0; width: auto; height: clamp(120px, 24vw, 180px); aspect-ratio: 4 / 3;
+  max-width: 100%; object-fit: contain; border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--line), 0 2px 10px rgb(0 0 0 / 0.12);
+  user-select: none; -webkit-user-drag: none;
+}
 /* Hear mode: play button, waveform that fills as the clip plays, time. */
 .player {
   display: flex; align-items: center; gap: 14px; margin: 14px auto 0; max-width: 560px;

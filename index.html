@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Hearabouts: a daily game. Hear a voice or read a sentence, then find the country it comes from. Three guesses." />
+    <meta name="description" content="Hearabouts: a daily game. Hear a voice, read a sentence or spot a flag, then find the country it comes from. Three guesses." />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,6 +22,7 @@
       <div class="tabs" role="tablist" aria-label="Mode">
         <button role="tab" class="tab" aria-selected="true" id="tab-hear">Hear</button>
         <button role="tab" class="tab" aria-selected="false" id="tab-read">Script</button>
+        <button role="tab" class="tab" aria-selected="false" id="tab-flag">Flag</button>
       </div>
       <nav class="icons" aria-label="Menu">
         <button class="icon-btn" id="help-btn" aria-label="How to play" title="How to play">
@@ -44,6 +45,7 @@
         </div>
         <p class="clue-text" id="clue-text" dir="auto"></p>
         <div class="player" id="player" hidden></div>
+        <img class="flag" id="flag" alt="The flag to place" hidden />
       </section>
 
       <section class="board">
@@ -83,7 +85,7 @@
       <p>After a wrong guess you'll see how far you are from the nearest correct country, measured border to border, and an arrow pointing toward it.</p>
       <ul class="legend" id="legend"></ul>
       <p class="muted">Some languages have several correct countries. Any one of them counts.</p>
-      <p>Found the country? For a <strong>bonus</strong>, name the language too.</p>
+      <p>Found the country in Hear or Script? For a <strong>bonus</strong>, name the language too.</p>
       <p>Want more? After the daily puzzle, press <strong>Practice</strong> for as many extra puzzles as you like. They have their own stats and don't touch your daily streak.</p>
       <form method="dialog"><button class="primary wide">Play</button></form>
     </dialog>

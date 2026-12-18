@@ -28,12 +28,15 @@ interface ScriptPuzzle { id: number; lang: string; text: string; translation_en:
 interface AudioPuzzle {
   id: string; lang: string; duration: number; peaks: number[]; transcript: string; translation_en: string;
 }
+/** A flag to place. twins: countries whose flag is almost the same, which count as correct too. */
+interface FlagPuzzle { id: number; code: string; twins?: string[] }
 
 // 'read' is Script mode's storage key: saved progress and stats use it, so it keeps its old name.
-type Mode = 'hear' | 'read';
-const MODES: Record<Mode, { label: string; question: string }> = {
-  hear: { label: 'Hear', question: 'Where is this spoken?' },
-  read: { label: 'Script', question: 'Where is this written?' },
+type Mode = 'hear' | 'read' | 'flag';
+const MODES: Record<Mode, { label: string; question: string; hash: string }> = {
+  hear: { label: 'Hear', question: 'Where is this spoken?', hash: 'hear' },
+  read: { label: 'Script', question: 'Where is this written?', hash: 'script' },
+  flag: { label: 'Flag', question: 'Whose flag is this?', hash: 'flag' },
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -68,11 +71,12 @@ function listJoin(xs: string[]) {
 }
 
 async function main() {
-  const [topo, countryData, languages, scriptPool, audioPool] = await Promise.all([
+  const [topo, countryData, languages, scriptPool, flagPool, audioPool] = await Promise.all([
     getJSON<Topology>('world.json'),
     getJSON<CountryData>('countries.json'),
     getJSON<Language[]>('languages.json'),
     getJSON<ScriptPuzzle[]>('script_pool.json'),
+    getJSON<FlagPuzzle[]>('flag_pool.json'),
     // Hear mode turns on once an audio pool has been published.
     getJSON<AudioPuzzle[]>('audio_pool.json').catch(() => [] as AudioPuzzle[]),
   ]);
@@ -103,8 +107,8 @@ async function main() {
     }),
   ].join('');
   $('help-intro').innerHTML = hearReady
-    ? `Every day there are two puzzles: a voice to <strong>hear</strong> and a sentence to <strong>read</strong>. Find a country where the language is spoken. You get <strong>3 guesses</strong> for each.`
-    : `Each day there's a sentence written in a language from somewhere in the world. Find a country where it's spoken. You get <strong>3 guesses</strong>.`;
+    ? `Every day there are three puzzles: a voice to <strong>hear</strong>, a sentence to <strong>read</strong> and a <strong>flag</strong>. Find a country where the language is spoken, or whose flag it is. You get <strong>3 guesses</strong> for each.`
+    : `Every day there are two puzzles: a sentence to <strong>read</strong> and a <strong>flag</strong>. Find a country where the language is spoken, or whose flag it is. You get <strong>3 guesses</strong> for each.`;
   $('help-btn').onclick = () => $<HTMLDialogElement>('help').showModal();
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
@@ -119,7 +123,9 @@ async function main() {
   };
 
   // ---- Mode tabs ------------------------------------------------------------------
-  const tabs = { hear: $<HTMLButtonElement>('tab-hear'), read: $<HTMLButtonElement>('tab-read') };
+  const tabs: Record<Mode, HTMLButtonElement> = {
+    hear: $<HTMLButtonElement>('tab-hear'), read: $<HTMLButtonElement>('tab-read'), flag: $<HTMLButtonElement>('tab-flag'),
+  };
   if (!hearReady) {
     tabs.hear.disabled = true;
     tabs.hear.title = 'Coming soon';
@@ -138,16 +144,16 @@ async function main() {
     tabs[m].onclick = () => {
       if (m === mode || tabs[m].disabled) return;
       const u = new URL(location.href);
-      u.hash = m === 'hear' ? '' : 'script';
+      u.hash = m === 'hear' ? '' : MODES[m].hash;
       u.searchParams.delete('puzzle'); // tester mode is per mode
       history.replaceState(null, '', u);
       save('mode', m);
       startMode(m);
     };
   }
-  // Hear is the default; #script (or the old #read) opens Script mode.
+  // Hear is the default; #script (or the old #read) opens Script mode, #flag Flag mode.
   const asked = location.hash.slice(1) || load<string>('mode', 'hear');
-  startMode(asked === 'script' || asked === 'read' || !hearReady ? 'read' : 'hear');
+  startMode(asked === 'flag' ? 'flag' : asked === 'script' || asked === 'read' || !hearReady ? 'read' : 'hear');
 
   if (!load('seenHelp', false)) {
     $<HTMLDialogElement>('help').showModal();
@@ -157,8 +163,9 @@ async function main() {
   // ---- One mode's game --------------------------------------------------------------
   function play(m: Mode, signal: AbortSignal) {
     const { label, question } = MODES[m];
-    const pool: (ScriptPuzzle | AudioPuzzle)[] = m === 'hear' ? audioPool : scriptPool;
-    const langs = pool.map((p) => p.lang);
+    const pool: (ScriptPuzzle | AudioPuzzle | FlagPuzzle)[] = m === 'hear' ? audioPool : m === 'read' ? scriptPool : flagPool;
+    // What must not come round too often: a language, or in Flag mode the country itself.
+    const langs = pool.map((p) => ('lang' in p ? p.lang : p.code));
     // Practice (?practice): unlimited extra puzzles with their own stats. The current
     // puzzle lives in storage, not the URL, so nothing on screen gives it away.
     // Testers on the dev server can also force a pool entry with ?puzzle=N.
@@ -184,8 +191,9 @@ async function main() {
     }
     const index = state ? state.index : dailyIndex(key, m, langs);
     const puzzle = pool[index];
-    const lang = languages.find((l) => l.code === puzzle.lang)!;
-    const answers = lang.answers.filter((a) => geo.has(a));
+    const lang = 'lang' in puzzle ? languages.find((l) => l.code === puzzle.lang)! : null;
+    const answers = (lang ? lang.answers : [(puzzle as FlagPuzzle).code, ...((puzzle as FlagPuzzle).twins ?? [])])
+      .filter((a) => geo.has(a));
     const on = { signal };
 
     // Clean slate from the other mode.
@@ -234,19 +242,27 @@ async function main() {
 
     const clue = $('clue-text');
     const playerEl = $('player');
+    const flagEl = $<HTMLImageElement>('flag');
+    flagEl.hidden = !('code' in puzzle);
     let player: ClipPlayer | null = null;
-    let revealText: string;
-    let revealFont: string;
-    if ('text' in puzzle) {
+    let revealText = '';
+    let revealFont = '';
+    if ('code' in puzzle) {
+      clue.hidden = true;
+      clue.textContent = '';
+      playerEl.hidden = true;
+      flagEl.src = `${import.meta.env.BASE_URL}flags/${puzzle.id}.svg`;
+    } else if ('text' in puzzle) {
       clue.hidden = false;
       playerEl.hidden = true;
       clue.textContent = puzzle.text;
-      clue.style.fontFamily = loadScriptFont(lang.script, puzzle.text);
+      clue.style.fontFamily = loadScriptFont(lang!.script, puzzle.text);
       revealText = puzzle.text;
       revealFont = clue.style.fontFamily;
     } else {
       clue.hidden = true;
       clue.textContent = '';
+      playerEl.hidden = false;
       player = new ClipPlayer(playerEl, clipUrl(import.meta.env.BASE_URL, puzzle.id), puzzle.peaks, puzzle.duration, signal);
       revealText = puzzle.transcript;
       revealFont = ''; // loaded at the reveal, so the transcript's characters aren't fetched up front
@@ -376,7 +392,7 @@ async function main() {
         ? ['Spot on!', 'Nicely found!', 'Got there!'][results.length - 1]
         : 'Not this time';
 
-      if (won && !bonus) {
+      if (won && !bonus && lang) {
         $('result').innerHTML = `
           <h2>${title}</h2>
           <div class="bonus">
@@ -405,7 +421,7 @@ async function main() {
           if (!input.value.trim()) return;
           const named = findLanguage(input.value, languages);
           if (!named) { toast('Name a language from the list'); return; }
-          answerBonus(named.name, named.code === lang.code);
+          answerBonus(named.name, named.code === lang!.code);
         });
         $('bonus-skip').onclick = () => answerBonus('', false);
         if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
@@ -413,21 +429,31 @@ async function main() {
       }
 
       const names = answers.map((a) => geo.name(a));
-      const where = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listJoin(names);
-      const bonusLine = !won || !bonus ? ''
-        : bonus.right ? `<p class="bonus-res right"><span class="badge">Bonus</span> You named the language!</p>`
-        : bonus.guess ? `<p class="bonus-res"><span class="badge">Bonus</span> It wasn't ${esc(bonus.guess)}, but you found the country.</p>`
-        : '';
-      if (!revealFont) revealFont = loadScriptFont(lang.script, revealText);
-      $('result').innerHTML = `
-        <h2>${title}</h2>
+      let reveal: string;
+      if (lang && 'translation_en' in puzzle) {
+        const where = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listJoin(names);
+        const bonusLine = !won || !bonus ? ''
+          : bonus.right ? `<p class="bonus-res right"><span class="badge">Bonus</span> You named the language!</p>`
+          : bonus.guess ? `<p class="bonus-res"><span class="badge">Bonus</span> It wasn't ${esc(bonus.guess)}, but you found the country.</p>`
+          : '';
+        if (!revealFont) revealFont = loadScriptFont(lang.script, revealText);
+        reveal = `
         ${bonusLine}
         <p class="reveal">${m === 'hear' ? 'You heard' : 'This is'} <strong>${esc(lang.name)}</strong>, spoken in ${esc(where)}.</p>
         ${names.length > 3 ? `<details><summary>All ${names.length} countries</summary><p>${esc(listJoin(names))}</p></details>` : ''}
         <blockquote>
           <p class="orig" dir="auto" style="font-family:${revealFont.replace(/"/g, "'")}">${esc(revealText)}</p>
           <p class="trans">“${esc(puzzle.translation_en)}”</p>
-        </blockquote>
+        </blockquote>`;
+      } else {
+        const [own, ...twins] = names;
+        reveal = `
+        <p class="reveal">This is the flag of <strong>${esc(own)}</strong>.</p>
+        ${twins.length ? `<p class="muted">${esc(listJoin(twins))}'s flag is almost the same, so ${twins.length > 1 ? 'they' : 'it'} counted too.</p>` : ''}`;
+      }
+      $('result').innerHTML = `
+        <h2>${title}</h2>
+        ${reveal}
         ${practice ? `
         <div class="actions">
           <button class="primary" id="next-btn">Next puzzle →</button>
@@ -474,7 +500,7 @@ async function main() {
     }
 
     async function share() {
-      const text = shareText(num, label, results, location.origin + location.pathname + (m === 'hear' ? '#hear' : '#script'), bonus?.right);
+      const text = shareText(num, label, results, location.origin + location.pathname + `#${MODES[m].hash}`, bonus?.right);
       try {
         if (navigator.share && matchMedia('(pointer: coarse)').matches) {
           await navigator.share({ text });
@@ -507,7 +533,7 @@ async function main() {
           <div><b>${streak}</b><span>${daily ? 'Streak' : 'Win run'}</span></div>
           <div><b>${s.maxStreak}</b><span>Best</span></div>
         </div>
-        ${s.wins ? `<p class="muted named">Bonus: named the language in ${s.named} of ${s.wins} win${s.wins === 1 ? '' : 's'}</p>` : ''}
+        ${s.wins && m !== 'flag' ? `<p class="muted named">Bonus: named the language in ${s.named} of ${s.wins} win${s.wins === 1 ? '' : 's'}</p>` : ''}
         ${!daily && !s.played ? '<p class="muted named">No practice games yet. Finish a daily puzzle, then press Practice.</p>' : ''}
         <h3>Guess distribution</h3>
         <div class="dist">

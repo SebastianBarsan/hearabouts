@@ -10,10 +10,11 @@
     "data:geo": "node pipeline/build_geo.mjs",
     "data:languages": "node pipeline/py.mjs pipeline/build_languages.py",
     "data:script": "node pipeline/py.mjs pipeline/build_script_pool.py",
+    "data:flags": "node pipeline/build_flags.mjs",
     "audio:shortlist": "node pipeline/py.mjs pipeline/build_audio.py shortlist",
     "audio:review": "node pipeline/py.mjs pipeline/review_audio.py",
     "audio:publish": "node pipeline/py.mjs pipeline/build_audio.py publish",
-    "data": "npm run data:geo && npm run data:languages && npm run data:script",
+    "data": "npm run data:geo && npm run data:languages && npm run data:script && npm run data:flags",
     "test": "node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
@@ -31,6 +32,7 @@
     "@types/node": "^26.6.12",
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
+    "flag-icons": "^7.9.0",
     "i18n-iso-countries": "^7.14.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

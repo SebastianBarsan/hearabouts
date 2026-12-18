@@ -229,6 +229,33 @@ test('hear and read days are independent but repeat-free', () => {
   assert.equal(seen.size, audioPool.length);
 });
 
+// ---- Flag mode ------------------------------------------------------------------------
+const flagPool: { id: number; code: string; twins?: string[] }[] = read('flag_pool.json');
+
+test('every flag is a country on the map with its own SVG that names no country', () => {
+  assert.ok(flagPool.length > 200, `only ${flagPool.length} flags`);
+  assert.equal(new Set(flagPool.map((f) => f.id)).size, flagPool.length);
+  assert.equal(new Set(flagPool.map((f) => f.code)).size, flagPool.length);
+  for (const f of flagPool) {
+    assert.ok(geo.has(f.code), `${f.code} is not on the map`);
+    for (const t of f.twins ?? []) {
+      assert.ok(geo.has(t), `twin ${t} is not on the map`);
+      assert.ok(flagPool.find((g) => g.code === t)?.twins?.includes(f.code), `${f.code} and ${t} are not twinned both ways`);
+    }
+    assert.match(String(f.id), /^\d+$/);
+    const svg = readFileSync(new URL(`../public/flags/${f.id}.svg`, import.meta.url), 'utf8');
+    assert.ok(svg.startsWith('<svg'), `${f.id}.svg is not an SVG`);
+    assert.ok(!/flag-icons|<title/i.test(svg), `${f.id}.svg (${f.code}) gives its country away`);
+  }
+});
+
+test('flag days are repeat-free', () => {
+  const codes = flagPool.map((f) => f.code);
+  const seen = new Set<number>();
+  for (let d = 0; d < flagPool.length; d++) seen.add(dailyIndex(addDays(EPOCH, d), 'flag', codes));
+  assert.equal(seen.size, flagPool.length);
+});
+
 test('practice never serves an upcoming daily and goes through the pool before repeating', () => {
   const today = addDays(EPOCH, 40);
   const blocked = upcomingDailies(today, 'read', langs);

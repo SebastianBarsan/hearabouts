@@ -2,13 +2,13 @@
 
 **Play now at [hearabouts.onrender.com](https://hearabouts.onrender.com/)**
 
-A daily geography game. Hear someone speak or read a sentence, then click the country it comes from. Three guesses; each miss shows the border-to-border distance to the nearest correct country, a hot/cold colour and an arrow pointing toward it.
+A daily geography game. Hear someone speak, read a sentence or look at a flag, then click the country it comes from. Three guesses; each miss shows the border-to-border distance to the nearest correct country, a hot/cold colour and an arrow pointing toward it.
 
-After a win there is a one-try **bonus**: name the language.
+After a win in Hear or Script there is a one-try **bonus**: name the language.
 
-Modes: **Hear** (a 4–10 s voice clip, the default) and **Script** (a written sentence). Until an audio pool has been published the Hear tab stays disabled and the game opens in Script.
+Modes: **Hear** (a 4–10 s voice clip, the default), **Script** (a written sentence) and **Flag** (`#flag`: a country's flag, no bonus round). Until an audio pool has been published the Hear tab stays disabled and the game opens in Script.
 
-**Practice** (`?practice`): after the daily puzzle, a Practice button gives unlimited extra puzzles in either mode. They have their own stats, never touch the daily streak, and never serve today's or the next 30 days' daily puzzles. It works through the whole pool before repeating, and a reload resumes the current puzzle.
+**Practice** (`?practice`): after the daily puzzle, a Practice button gives unlimited extra puzzles in any mode. They have their own stats, never touch the daily streak, and never serve today's or the next 30 days' daily puzzles. It works through the whole pool before repeating, and a reload resumes the current puzzle.
 
 ## Run it
 
@@ -29,6 +29,7 @@ Needs Node and Python 3 (standard library only). The npm scripts use the project
 npm run data:geo        # pipeline/build_geo.mjs: map, country names, border-distance matrix
 npm run data:languages  # pipeline/build_languages.py: language → countries (CLDR + hand edits)
 npm run data:script     # pipeline/build_script_pool.py: Script-mode sentences from Tatoeba
+npm run data:flags      # pipeline/build_flags.mjs: Flag-mode pool from flag-icons
 ```
 
 ### Hear-mode audio
@@ -49,8 +50,9 @@ npm run audio:publish     # best 5 per language -> public/audio/ + public/data/a
 - 76 languages come from FLEURS-R (7 more it has, such as Javanese, are left out on purpose; see `FLEURS` in the script). The other 35 in `languages.json` (e.g. Basque, Albanian, Tigrinya) have no audio yet; the plan's Common Voice fallback is not built.
 
 - Hand corrections to which countries count for a language go in `pipeline/languages_seed.json` (`add` / `remove`).
+- Flag mode: `build_flags.mjs` copies one SVG per map country into `public/flags/`, named by an opaque id so the file name gives nothing away. Places that fly another country's flag (e.g. Saint Martin) or have none (Antarctica) are in its `SKIP` list; near-identical flags (Chad/Romania, Monaco/Indonesia) are in `TWINS` and either guess counts.
 - Downloads are cached in `pipeline/.cache/` (git-ignored, several hundred MB).
 
 ## Sources
 
-Tatoeba (CC BY 2.0 FR), FLEURS-R (CC BY 4.0), Natural Earth via world-atlas (public domain / ISC), Unicode CLDR, Google Noto fonts (OFL). See the in-game credits page.
+Tatoeba (CC BY 2.0 FR), FLEURS-R (CC BY 4.0), Natural Earth via world-atlas (public domain / ISC), flag-icons (MIT), Unicode CLDR, Google Noto fonts (OFL). See the in-game credits page.
